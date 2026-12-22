@@ -1,6 +1,6 @@
 [package]
 name = "exilehud"
-version = "0.1.0"
+version = "1.0.0"
 description = "ExileHUD — Path of Exile 2 Build & Item Comparison Overlay"
 authors = ["ExileHUD Contributors"]
 edition = "2024"
