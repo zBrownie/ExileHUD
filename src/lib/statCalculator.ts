@@ -443,11 +443,11 @@ export function calculateBuildStats(
   total.evasion = Math.round(total.evasion * Math.max(0, 1 + incMods.evasionPct / 100));
   total.accuracy = Math.round(total.accuracy * Math.max(0, 1 + incMods.accuracyPct / 100));
 
-  // Estimate EHP (Effective Hit Pool) combining Life + ES, Armour mitigation vs 1500 phys hit,
+  // Estimate EHP (Effective Hit Pool) combining Life + ES, level-scaled Armour mitigation,
   // Evasion avoid chance, and average capped elemental resistance (75% cap).
   const rawPool = total.life + total.energyShield;
-  const physMitigation = Math.min(0.75, total.armour / (total.armour + 10 * 1500));
-  const evadeChance = Math.min(0.75, total.evasion / (total.evasion + 3000));
+  const physMitigation = estimatePhysMitigationFrac(total.armour, level);
+  const evadeChance = estimateEvadeChanceFrac(total.evasion, level);
   const avgElemRes =
     (Math.min(75, total.fireRes) +
       Math.min(75, total.coldRes) +
@@ -457,6 +457,18 @@ export function calculateBuildStats(
   total.ehp = Math.round(rawPool / Math.max(0.2, 1 - combinedMitigation));
 
   return total;
+}
+
+export function estimatePhysMitigationFrac(armour: number, level: number): number {
+  if (armour <= 0) return 0;
+  const refHit = Math.max(20, Math.max(1, level) * 10);
+  return Math.min(0.75, armour / (armour + 10 * refHit));
+}
+
+export function estimateEvadeChanceFrac(evasion: number, level: number): number {
+  if (evasion <= 0) return 0;
+  const refAccuracy = Math.max(80, Math.max(1, level) * 45);
+  return Math.min(0.75, evasion / (evasion + refAccuracy));
 }
 
 export function computeStatDeltas(

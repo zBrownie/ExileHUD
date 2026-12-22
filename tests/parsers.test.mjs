@@ -23,6 +23,8 @@ const {
   resolveNodeForClass,
 } = require('../.test-dist/lib/skillTree.js');
 const { calculateBuildStats, computeStatDeltas } = require('../.test-dist/lib/statCalculator.js');
+const { calculateSkillDamage } = require('../.test-dist/lib/skillDamageCalculator.js');
+const { resolveFallbackSupportMods } = require('../.test-dist/lib/gemCatalog.js');
 const { resolveItemIconUrl } = require('../.test-dist/lib/itemIcons.js');
 const { calculateWeaponStats } = require('../.test-dist/lib/weaponUtils.js');
 const {
@@ -894,4 +896,116 @@ test('calculateBuildStats applies PoE 2 attribute bonuses without double-countin
   assert.equal(stats.life, 40 + 9 * 12 + 20 * 2);
   assert.equal(stats.mana, 34 + 9 * 4 + 10 * 2);
   assert.equal(stats.accuracy, 284);
+});
+
+test('calculateSkillDamage handles minion-only, dot-only, and fallback support gems accurately', () => {
+  const catalog = {
+    count: 4,
+    gems: {
+      'Skeletal Arsonist': {
+        id: 'SkeletalArsonist',
+        isSupport: false,
+        description: 'Summons skeleton arsonists.',
+        tags: ['intelligence', 'Fire', 'grants_active_skill', 'Minion', 'Persistent'],
+      },
+      'Flame Wall': {
+        id: 'FlameWall',
+        isSupport: false,
+        description: 'Create a wall of Fire.',
+        tags: ['intelligence', 'Fire', 'grants_active_skill', 'Spell', 'AoE'],
+        castTimeMs: 1000,
+        baseCritPct: 5,
+        levels: {
+          2: { min: 7, max: 11, damageType: 'fire' },
+        },
+      },
+      Unearth: {
+        id: 'Unearth',
+        isSupport: false,
+        description: 'Raise spikes of bone.',
+        tags: ['intelligence', 'Fire', 'grants_active_skill', 'Spell', 'Minion', 'AoE'],
+        castTimeMs: 950,
+        baseCritPct: 5,
+        levels: {
+          3: { min: 7, max: 11, damageType: 'physical' },
+        },
+      },
+      'Brutality I': {
+        id: 'BrutalitySupport',
+        isSupport: true,
+        description: 'Supports any Skill that deals damage, boosting its Physical damage.',
+        tags: ['strength', 'support'],
+      },
+    },
+  };
+
+  const baseStats = calculateBuildStats({
+    name: 'WitchTest',
+    className: 'Witch',
+    ascendancy: 'None',
+    level: 10,
+    source: 'sample',
+    baseLife: 148,
+    baseMana: 70,
+    baseSpirit: 100,
+    equipment: {},
+  });
+  baseStats.increasedSpellDamage = 60;
+
+  const minionRes = calculateSkillDamage(
+    {
+      id: 'g1',
+      slotIndex: 1,
+      isMainSkill: true,
+      enabled: true,
+      activeGem: { name: 'Skeletal Arsonist', level: 3, isSupport: false, enabled: true, socketIndex: 0 },
+      supports: [],
+    },
+    { level: 10, equipment: {} },
+    baseStats,
+    {},
+    catalog
+  );
+  assert.equal(minionRes?.mode, 'minion');
+  assert.equal(minionRes?.totalDps, 0);
+  assert.equal(minionRes?.hasBaseData, false);
+
+  const dotRes = calculateSkillDamage(
+    {
+      id: 'g2',
+      slotIndex: 2,
+      isMainSkill: false,
+      enabled: true,
+      activeGem: { name: 'Flame Wall', level: 2, isSupport: false, enabled: true, socketIndex: 0 },
+      supports: [],
+    },
+    { level: 10, equipment: {} },
+    baseStats,
+    {},
+    catalog
+  );
+  assert.equal(dotRes?.mode, 'dot');
+  assert.equal(dotRes?.critChancePct, 0);
+  assert.equal(dotRes?.hitsPerSecond, 1);
+  // 9 * (1 + 0.6) = 14.4
+  assert.equal(dotRes?.totalDps, 14.4);
+
+  assert.deepEqual(resolveFallbackSupportMods('Brutality I'), { moreDamagePct: 25 });
+  const unearthRes = calculateSkillDamage(
+    {
+      id: 'g3',
+      slotIndex: 3,
+      isMainSkill: false,
+      enabled: true,
+      activeGem: { name: 'Unearth', level: 3, isSupport: false, enabled: true, socketIndex: 0 },
+      supports: [{ name: 'Brutality I', level: 3, isSupport: true, enabled: true, socketIndex: 0 }],
+    },
+    { level: 10, equipment: {} },
+    baseStats,
+    {},
+    catalog
+  );
+  assert.equal(unearthRes?.mode, 'spell');
+  assert.equal(unearthRes?.moreMultiplier, 1.25);
+  assert.ok((unearthRes?.totalDps ?? 0) > 20);
 });

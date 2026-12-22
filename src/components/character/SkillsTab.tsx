@@ -380,7 +380,15 @@ export function SkillsTab() {
                       <div className="cs-skill-dps-wrap">
                         {(() => {
                           const dmg = skillDamages.get(group.id);
-                          const prevDps = dmg?.preview?.totalDps;
+                          const prev = dmg?.preview;
+                          if (prev?.mode === 'minion') {
+                            return (
+                              <span className="cs-skill-badge">
+                                {t('characterSheet.skillsTab.minionBadge')}
+                              </span>
+                            );
+                          }
+                          const prevDps = prev?.totalDps;
                           const baseDps = dmg?.base?.totalDps;
                           if (prevDps === undefined || prevDps <= 0) return null;
                           const diffText =
@@ -511,12 +519,14 @@ export function SkillsTab() {
 
                 <p className="cs-gem-desc">{description}</p>
 
-                {!gem.isSupport && dmgPreview && (
+                {!gem.isSupport && dmgPreview && dmgPreview.hasBaseData && dmgPreview.mode !== 'minion' && (
                   <div className="cs-skill-dmg-box">
                     <div className="cs-skill-dmg-grid">
                       <div className="cs-skill-dmg-cell">
                         <span className="cs-skill-dmg-lbl">
-                          {t('characterSheet.skillsTab.estimatedDps')}
+                          {dmgPreview.mode === 'dot'
+                            ? t('characterSheet.skillsTab.estimatedDotDps')
+                            : t('characterSheet.skillsTab.estimatedDps')}
                         </span>
                         <span className="cs-skill-dmg-val gold">
                           {Math.round(dmgPreview.totalDps).toLocaleString()}
@@ -531,28 +541,32 @@ export function SkillsTab() {
                           )}
                         </span>
                       </div>
-                      <div className="cs-skill-dmg-cell">
-                        <span className="cs-skill-dmg-lbl">
-                          {t('characterSheet.skillsTab.avgHit')}
-                        </span>
-                        <span className="cs-skill-dmg-val">
-                          {Math.round(dmgPreview.avgHit).toLocaleString()}
-                        </span>
-                      </div>
-                      <div className="cs-skill-dmg-cell">
-                        <span className="cs-skill-dmg-lbl">
-                          {t('characterSheet.skillsTab.hitsPerSec')}
-                        </span>
-                        <span className="cs-skill-dmg-val">{dmgPreview.hitsPerSecond}/s</span>
-                      </div>
-                      <div className="cs-skill-dmg-cell">
-                        <span className="cs-skill-dmg-lbl">
-                          {t('characterSheet.skillsTab.critSummary')}
-                        </span>
-                        <span className="cs-skill-dmg-val">
-                          {dmgPreview.critChancePct}% ({dmgPreview.critMultiplierPct}%)
-                        </span>
-                      </div>
+                      {dmgPreview.mode !== 'dot' && (
+                        <>
+                          <div className="cs-skill-dmg-cell">
+                            <span className="cs-skill-dmg-lbl">
+                              {t('characterSheet.skillsTab.avgHit')}
+                            </span>
+                            <span className="cs-skill-dmg-val">
+                              {Math.round(dmgPreview.avgHit).toLocaleString()}
+                            </span>
+                          </div>
+                          <div className="cs-skill-dmg-cell">
+                            <span className="cs-skill-dmg-lbl">
+                              {t('characterSheet.skillsTab.hitsPerSec')}
+                            </span>
+                            <span className="cs-skill-dmg-val">{dmgPreview.hitsPerSecond}/s</span>
+                          </div>
+                          <div className="cs-skill-dmg-cell">
+                            <span className="cs-skill-dmg-lbl">
+                              {t('characterSheet.skillsTab.critSummary')}
+                            </span>
+                            <span className="cs-skill-dmg-val">
+                              {dmgPreview.critChancePct}% ({dmgPreview.critMultiplierPct}%)
+                            </span>
+                          </div>
+                        </>
+                      )}
                     </div>
                     <div className="cs-skill-dmg-formula">
                       {t('characterSheet.skillsTab.scalingSummary', {

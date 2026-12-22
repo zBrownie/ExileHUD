@@ -1,8 +1,14 @@
 import { AggregatedStats, CharacterBuild, EquipSlot, ParsedItem, SkillGroup } from '../types/poe';
-import { GemCatalog, GemSupportMods, resolveGemCatalogEntry } from './gemCatalog';
+import {
+  GemCatalog,
+  GemSupportMods,
+  isDotOnlySkill,
+  resolveFallbackSupportMods,
+  resolveGemCatalogEntry,
+} from './gemCatalog';
 
 export interface SkillDamageBreakdown {
-  mode: 'spell' | 'attack';
+  mode: 'spell' | 'attack' | 'dot' | 'minion';
   gemLevelUsed: number;
   baseMin: number;
   baseMax: number;
@@ -55,9 +61,33 @@ export function calculateSkillDamage(
   const equipment = equipmentOverride ?? build.equipment;
   const weapon1 = equipment['Weapon 1']?.weapon;
 
-  // Determine Attack vs Spell
-  const isAttack = tagsLower.has('attack') || (!tagsLower.has('spell') && Boolean(weapon1) && !entry?.levels);
-  const mode: 'spell' | 'attack' = isAttack ? 'attack' : 'spell';
+  // Pure minion skills (e.g. Skeletal Arsonist, Skeletal Warrior) do not deal player hit DPS
+  const isMinionOnly =
+    tagsLower.has('minion') && !tagsLower.has('spell') && !tagsLower.has('attack');
+  if (isMinionOnly) {
+    return {
+      mode: 'minion',
+      gemLevelUsed: gemLevel,
+      baseMin: 0,
+      baseMax: 0,
+      baseHit: 0,
+      increasedPct: 0,
+      moreMultiplier: 1,
+      hitsPerSecond: 0,
+      critChancePct: 0,
+      critMultiplierPct: 200,
+      avgHit: 0,
+      totalDps: 0,
+      hasBaseData: false,
+    };
+  }
+
+  // Determine Attack vs DoT-only vs Spell
+  const isDotOnly = isDotOnlySkill(active.name, active.skillId, entry);
+  const isAttack =
+    !isDotOnly &&
+    (tagsLower.has('attack') || (!tagsLower.has('spell') && Boolean(weapon1) && !entry?.levels));
+  const mode: SkillDamageBreakdown['mode'] = isDotOnly ? 'dot' : isAttack ? 'attack' : 'spell';
 
   // 1. Base Hit Damage & Base Speed / Crit
   let baseMin = 0;
@@ -67,7 +97,7 @@ export function calculateSkillDamage(
   let dmgType = '';
   let hasBaseData = false;
 
-  if (mode === 'spell') {
+  if (mode === 'spell' || mode === 'dot') {
     const lvlData =
       entry?.levels?.[String(gemLevel)] ??
       entry?.levels?.['20'] ??
@@ -78,12 +108,24 @@ export function calculateSkillDamage(
       dmgType = lvlData.damageType ?? '';
       hasBaseData = true;
     } else {
-      // Fallback spell base scaling by gem level if not in catalog
-      baseMin = 4 + gemLevel * 2;
-      baseMax = 8 + gemLevel * 4;
+      return {
+        mode,
+        gemLevelUsed: gemLevel,
+        baseMin: 0,
+        baseMax: 0,
+        baseHit: 0,
+        increasedPct: 0,
+        moreMultiplier: 1,
+        hitsPerSecond: 0,
+        critChancePct: 0,
+        critMultiplierPct: 200,
+        avgHit: 0,
+        totalDps: 0,
+        hasBaseData: false,
+      };
     }
     const castTimeMs = entry?.castTimeMs ?? 800;
-    baseRate = 1000 / Math.max(100, castTimeMs);
+    baseRate = mode === 'dot' ? 1 : 1000 / Math.max(100, castTimeMs);
   } else {
     if (weapon1) {
       baseMin = weapon1.physMin + weapon1.elemMin + (weapon1.chaosMin ?? 0);
@@ -95,14 +137,18 @@ export function calculateSkillDamage(
   }
 
   const flatAdded =
-    mode === 'spell' ? stats.addedSpellFlatDamage : stats.addedAttackFlatDamage;
+    mode === 'attack'
+      ? stats.addedAttackFlatDamage
+      : mode === 'spell'
+        ? stats.addedSpellFlatDamage
+        : 0;
   // Level scaling bonus for character level (accuracy/attribute synergy)
-  const levelFactor = 1 + Math.max(0, build.level - 1) * 0.002;
+  const levelFactor = mode === 'dot' ? 1 : 1 + Math.max(0, build.level - 1) * 0.002;
   const baseHit = ((baseMin + baseMax) / 2 + flatAdded) * levelFactor;
 
   // 2. Relevant % Increased Damage from Items + Skill Tree + Gem Quality
   let increasedPct = 0;
-  if (mode === 'spell') {
+  if (mode === 'spell' || mode === 'dot') {
     increasedPct += stats.increasedSpellDamage;
   } else {
     increasedPct += stats.increasedPhysicalDamage;
@@ -142,30 +188,35 @@ export function calculateSkillDamage(
     if (!sup.enabled) continue;
     const supEntry = resolveGemCatalogEntry(sup.name, sup.skillId, gemCatalog);
     const supLvl = getEffectiveGemLevel(sup.level, build.level);
-    const mods = mergeSupportMods(
-      supEntry?.supportMods,
-      supEntry?.levels?.[String(supLvl)]?.supportMods ?? supEntry?.levels?.['1']?.supportMods
-    );
+    const levelMods =
+      supEntry?.levels?.[String(supLvl)]?.supportMods ?? supEntry?.levels?.['1']?.supportMods;
+    const baseMods =
+      supEntry?.supportMods ?? resolveFallbackSupportMods(sup.name, sup.skillId);
+    const mods = mergeSupportMods(baseMods, levelMods);
 
     if (mods.cannotCrit) cannotCrit = true;
     if (mods.moreDamagePct) moreDamageMult *= Math.max(0.1, 1 + mods.moreDamagePct / 100);
     const speedPct =
-      mode === 'spell' ? mods.moreCastSpeedPct ?? 0 : mods.moreAttackSpeedPct ?? 0;
-    if (speedPct) moreSpeedMult *= Math.max(0.1, 1 + speedPct / 100);
+      mode === 'attack' ? mods.moreAttackSpeedPct ?? 0 : mods.moreCastSpeedPct ?? 0;
+    if (speedPct && mode !== 'dot') moreSpeedMult *= Math.max(0.1, 1 + speedPct / 100);
     if (mods.moreCritChancePct) moreCritMult *= Math.max(0, 1 + mods.moreCritChancePct / 100);
     if (mods.increasedCritChancePct) supportIncCrit += mods.increasedCritChancePct;
   }
 
-  // 4. Speed & Critical Strike
-  const speedInc = mode === 'spell' ? stats.castSpeedPct : stats.attackSpeedPct;
-  const hitsPerSecond = Math.max(0.1, baseRate * (1 + speedInc / 100) * moreSpeedMult);
+  // 4. Speed & Critical Strike (DoT-only skills do not crit and do not scale with cast speed)
+  const speedInc = mode === 'attack' ? stats.attackSpeedPct : stats.castSpeedPct;
+  const hitsPerSecond =
+    mode === 'dot'
+      ? 1
+      : Math.max(0.1, baseRate * (1 + speedInc / 100) * moreSpeedMult);
 
-  const critChancePct = cannotCrit
-    ? 0
-    : Math.min(
-        100,
-        Math.max(0, baseCrit * (1 + (stats.critChancePct + supportIncCrit) / 100) * moreCritMult)
-      );
+  const critChancePct =
+    cannotCrit || mode === 'dot'
+      ? 0
+      : Math.min(
+          100,
+          Math.max(0, baseCrit * (1 + (stats.critChancePct + supportIncCrit) / 100) * moreCritMult)
+        );
 
   // PoE 2 base crit damage bonus is +100% (2.0x multiplier)
   const critMultiplierPct = 200 + stats.critDamageBonusPct;

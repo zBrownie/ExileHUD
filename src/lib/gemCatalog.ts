@@ -24,6 +24,7 @@ export interface GemCatalogEntry {
   tags: string[];
   castTimeMs?: number;
   baseCritPct?: number;
+  isDotOnly?: boolean;
   levels?: Record<string, GemLevelEntry>;
   supportMods?: GemSupportMods;
 }
@@ -114,6 +115,70 @@ export function resolveGemCatalogEntry(
     if (byId) return byId;
   }
   return null;
+}
+
+const DOT_ONLY_SKILLS = new Set(['flame wall', 'flamewall', 'contagion']);
+
+export function isDotOnlySkill(
+  name: string,
+  skillId?: string,
+  entry?: GemCatalogEntry | null
+): boolean {
+  if (entry?.isDotOnly) return true;
+  const n = name.trim().toLowerCase();
+  if (DOT_ONLY_SKILLS.has(n)) return true;
+  if (skillId && DOT_ONLY_SKILLS.has(skillId.trim().toLowerCase())) return true;
+  return false;
+}
+
+const FALLBACK_SUPPORT_MODS: Record<string, GemSupportMods> = {
+  brutality: { moreDamagePct: 25 },
+  'concentrated effect': { moreDamagePct: 30 },
+  heft: { moreDamagePct: 15 },
+  'martial tempo': { moreAttackSpeedPct: 25 },
+  'arcane tempo': { moreCastSpeedPct: 25 },
+  scattershot: { moreDamagePct: -20, moreAttackSpeedPct: -20 },
+  'primal armament': { moreDamagePct: 25 },
+  'controlled destruction': { cannotCrit: true, moreDamagePct: 30 },
+  'elemental focus': { moreDamagePct: 25 },
+  'close combat': { moreDamagePct: 20 },
+  'melee physical damage': { moreDamagePct: 35 },
+  hourglass: { moreDamagePct: 40 },
+  ambush: { moreCritChancePct: 100 },
+  supercritical: { moreDamagePct: -20 },
+  'pinpoint critical': { moreCritChancePct: 50 },
+  chain: { moreDamagePct: -30 },
+  fork: { moreDamagePct: -20 },
+};
+
+/**
+ * Provides baseline support modifiers for common PoE 2 supports (including tiered I/II/III)
+ * when `poe2-gems.json` lacks structured `supportMods`.
+ */
+export function resolveFallbackSupportMods(
+  name: string,
+  skillId?: string
+): GemSupportMods | undefined {
+  const normalized = name
+    .trim()
+    .replace(/\s+(I|II|III|IV|V)$/i, '')
+    .replace(/\s+Support$/i, '')
+    .trim()
+    .toLowerCase();
+  if (normalized && FALLBACK_SUPPORT_MODS[normalized]) {
+    return FALLBACK_SUPPORT_MODS[normalized];
+  }
+  if (skillId) {
+    const idNorm = skillId
+      .trim()
+      .replace(/Support$/i, '')
+      .replace(/([a-z])([A-Z])/g, '$1 $2')
+      .toLowerCase();
+    if (FALLBACK_SUPPORT_MODS[idNorm]) {
+      return FALLBACK_SUPPORT_MODS[idNorm];
+    }
+  }
+  return undefined;
 }
 
 export function resolveGemIconUrl(

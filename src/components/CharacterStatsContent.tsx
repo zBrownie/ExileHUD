@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { GitFork, Shield, Sparkles, Swords, User } from 'lucide-react';
 import { buildEffectiveEquipmentSnapshot } from '../lib/itemSets';
 import { summarizeTreeStats } from '../lib/skillTree';
+import { estimateEvadeChanceFrac, estimatePhysMitigationFrac } from '../lib/statCalculator';
 import { useBuildStats, useBuildStore } from '../stores/useBuildStore';
 import { EQUIP_SLOTS, EquipSlot } from '../types/poe';
 import { ItemIcon } from './ItemIcon';
@@ -106,12 +107,9 @@ export function CharacterStatsContent({
       blockChance += item.defenses.blockChance;
     }
 
-    const physDrPct = Math.round(
-      Math.min(75, (stats.armour / Math.max(1, stats.armour + 10 * 1500)) * 100)
-    );
-    const evadePct = Math.round(
-      Math.min(75, (stats.evasion / Math.max(1, stats.evasion + 3000)) * 100)
-    );
+    const level = Math.max(1, build.level || 1);
+    const physDrPct = Math.round(estimatePhysMitigationFrac(stats.armour, level) * 100);
+    const evadePct = Math.round(estimateEvadeChanceFrac(stats.evasion, level) * 100);
     const cappedBlock = Math.min(50, Math.round(blockChance));
 
     return {

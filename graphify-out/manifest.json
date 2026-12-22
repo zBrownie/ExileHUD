@@ -6,15 +6,15 @@
     "semantic_hash": ""
   },
   "package.json": {
-    "mtime": 1797965516.661219,
-    "seen": 1797966968.395978,
-    "ast_hash": "0c32166928371f5cc4518719ef3b05ac",
+    "mtime": 1797967598.9226725,
+    "seen": 1797969328.1627147,
+    "ast_hash": "37c55beee69b9a73c937f12ffd9bc696",
     "semantic_hash": ""
   },
   "src-tauri/Cargo.toml": {
-    "mtime": 1797961480.6964648,
-    "seen": 1797961491.085071,
-    "ast_hash": "0c5e5c2124ddfc4571230b3a0697b4b9",
+    "mtime": 1797967598.9247553,
+    "seen": 1797969328.1655033,
+    "ast_hash": "9ffdd82e5cdae51449f30c26da777478",
     "semantic_hash": ""
   },
   "src-tauri/build.rs": {
@@ -60,9 +60,9 @@
     "semantic_hash": ""
   },
   "src-tauri/tauri.conf.json": {
-    "mtime": 1797961019.312635,
-    "seen": 1797961029.131625,
-    "ast_hash": "97852f663b3766d5dbe273fabf16d26e",
+    "mtime": 1797967598.925272,
+    "seen": 1797969328.1699243,
+    "ast_hash": "c7c46c99c6e1128847832d35b965c277",
     "semantic_hash": ""
   },
   "src/App.css": {
@@ -120,9 +120,9 @@
     "semantic_hash": ""
   },
   "src/lib/statCalculator.ts": {
-    "mtime": 1797960464.1282372,
-    "seen": 1797960485.7887228,
-    "ast_hash": "72dcbef4e73555bc9966aa281105de0f",
+    "mtime": 1797969246.5568204,
+    "seen": 1797969328.1807537,
+    "ast_hash": "ec06ecd82c9cde29db8a36a4b8d89f30",
     "semantic_hash": ""
   },
   "src/main.tsx": {
@@ -162,9 +162,9 @@
     "semantic_hash": ""
   },
   "README.md": {
-    "mtime": 1797948976.4512067,
-    "seen": 1797949042.2609165,
-    "ast_hash": "a4ada5cde1ae17335944a193a1018333",
+    "mtime": 1797967560.573745,
+    "seen": 1797969328.1872988,
+    "ast_hash": "21b5d5011596bccf96acb46d7214d163",
     "semantic_hash": ""
   },
   "index.html": {
@@ -258,9 +258,9 @@
     "semantic_hash": ""
   },
   "tests/parsers.test.mjs": {
-    "mtime": 1797960473.6416438,
-    "seen": 1797960485.792106,
-    "ast_hash": "841493fd3e91673017fa885ab2d73118",
+    "mtime": 1797969272.6454928,
+    "seen": 1797969328.1855154,
+    "ast_hash": "f56f7f42958056cf7d3e06715d942bd2",
     "semantic_hash": ""
   },
   "tsconfig.test.json": {
@@ -294,9 +294,9 @@
     "semantic_hash": ""
   },
   "CHANGELOG.md": {
-    "mtime": 1797887962.0678144,
-    "seen": 1797888015.0105152,
-    "ast_hash": "c8d34f318cd0647a857b65cfaf05c382",
+    "mtime": 1797967598.9216363,
+    "seen": 1797969328.187296,
+    "ast_hash": "b132435797a615ecfe06fa7fc8c63abd",
     "semantic_hash": ""
   },
   "src/components/InGameOverlay.tsx": {
@@ -348,15 +348,15 @@
     "semantic_hash": ""
   },
   "src/i18n/locales/en-US.ts": {
-    "mtime": 1797960464.1757915,
-    "seen": 1797960485.7851756,
-    "ast_hash": "3a476af161ce460163b4f61791f0ad96",
+    "mtime": 1797969236.352487,
+    "seen": 1797969328.1769063,
+    "ast_hash": "edf4986deb1884ff9f47be84627f45ae",
     "semantic_hash": ""
   },
   "src/i18n/locales/pt-BR.ts": {
-    "mtime": 1797960464.2020984,
-    "seen": 1797960485.7851784,
-    "ast_hash": "8c29cc56f35ef838973e67d0a230555d",
+    "mtime": 1797969236.3786237,
+    "seen": 1797969328.1769092,
+    "ast_hash": "8533570752f94d46ef64f3804c99d4c5",
     "semantic_hash": ""
   },
   "tests/i18n.test.mjs": {
@@ -20724,9 +20724,9 @@
     "semantic_hash": ""
   },
   "AGENTS.md": {
-    "mtime": 1797948976.4730022,
-    "seen": 1797949042.2606812,
-    "ast_hash": "c4d46a3290214b82284d56aad06c223a",
+    "mtime": 1797967835.4409814,
+    "seen": 1797969328.1872878,
+    "ast_hash": "fdf05fe7ad30921af42ba8f66b0f1ffe",
     "semantic_hash": ""
   },
   "src/components/ItemIcon.tsx": {
@@ -20868,9 +20868,9 @@
     "semantic_hash": ""
   },
   "src/components/CharacterStatsContent.tsx": {
-    "mtime": 1797960464.1524208,
-    "seen": 1797960485.7811117,
-    "ast_hash": "0ad1d1337fbdef6b18184fa0bec6990a",
+    "mtime": 1797969246.5839293,
+    "seen": 1797969328.1715438,
+    "ast_hash": "f24a8f2df46c37f460a650f91db18227",
     "semantic_hash": ""
   },
   "public/data/poe2-gems.json": {
@@ -20880,21 +20880,21 @@
     "semantic_hash": ""
   },
   "src/lib/gemCatalog.ts": {
-    "mtime": 1797957039.5758114,
-    "seen": 1797957108.2598546,
-    "ast_hash": "91e5686798efd831db17dba4d59879ab",
+    "mtime": 1797969224.6985996,
+    "seen": 1797969328.1774917,
+    "ast_hash": "0a0b4d5ce5fbf86214f859b63605e6ed",
     "semantic_hash": ""
   },
   "src/lib/skillDamageCalculator.ts": {
-    "mtime": 1797957039.6111753,
-    "seen": 1797957108.2630901,
-    "ast_hash": "7226e64f24020b97aaf291ff386231fd",
+    "mtime": 1797969224.7199943,
+    "seen": 1797969328.1804893,
+    "ast_hash": "f8c328fd416e6444f53695d116de9f1e",
     "semantic_hash": ""
   },
   "src/components/character/SkillsTab.tsx": {
-    "mtime": 1797959639.7027304,
-    "seen": 1797959754.571327,
-    "ast_hash": "17e81b37d70f12945184dd5a70dfda53",
+    "mtime": 1797969236.4029398,
+    "seen": 1797969328.1753452,
+    "ast_hash": "5bc0e00158eb1fd81e5c3a159cdb24c6",
     "semantic_hash": ""
   },
   "src/components/settings/SettingsOverlayTab.tsx": {
@@ -20985,6 +20985,18 @@
     "mtime": 1797964207.3498168,
     "seen": 1797964259.7234235,
     "ast_hash": "5c566e892b3ffa0df42814cc564bba45",
+    "semantic_hash": ""
+  },
+  "APP-MAP.md": {
+    "mtime": 1797967956.578292,
+    "seen": 1797969328.1872923,
+    "ast_hash": "1f1b0be1cfc42844945551d75824314a",
+    "semantic_hash": ""
+  },
+  "README.pt-BR.md": {
+    "mtime": 1797967560.6423688,
+    "seen": 1797969328.1873012,
+    "ast_hash": "85c7a3d4b384066a38d03857292c1b7b",
     "semantic_hash": ""
   },
   "pnpm-lock.yaml": {
