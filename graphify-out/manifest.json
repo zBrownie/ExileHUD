@@ -12,9 +12,9 @@
     "semantic_hash": ""
   },
   "src-tauri/Cargo.toml": {
-    "mtime": 1797961019.312635,
-    "seen": 1797961029.128302,
-    "ast_hash": "b8586da5fbf102b42eb65053845a657e",
+    "mtime": 1797961480.6964648,
+    "seen": 1797961491.085071,
+    "ast_hash": "0c5e5c2124ddfc4571230b3a0697b4b9",
     "semantic_hash": ""
   },
   "src-tauri/build.rs": {

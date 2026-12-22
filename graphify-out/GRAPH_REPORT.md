@@ -1,7 +1,7 @@
 # Graph Report - poetips  (2026-12-22)
 
 ## Corpus Check
-- 90 files · ~168,557 words
+- 90 files · ~168,558 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 5 file(s) not represented in the graph (top: (none) 2, .example 1, .icns 1)
 
@@ -9,6 +9,11 @@
 - 1101 nodes · 2238 edges · 57 communities (47 shown, 10 thin omitted)
 - Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 22 edges (avg confidence: 0.87)
 - Token cost: 0 input · 0 output
+
+## Graph Freshness
+- Built from commit: `ba20202d`
+- Run `git rev-parse HEAD` and compare to check if the graph is stale.
+- Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
 - package.json
@@ -73,8 +78,8 @@
 4. `useBuildStore` - 25 edges
 5. `EquipSlot` - 22 edges
 6. `SettingsModal()` - 20 edges
-7. `react` - 19 edges
-8. `hasLocalStorage()` - 19 edges
+7. `hasLocalStorage()` - 19 edges
+8. `react` - 19 edges
 9. `react-i18next` - 18 edges
 10. `useAppStore` - 18 edges
 
@@ -83,12 +88,12 @@
   docs/skilltree-assets.md → src/lib/skillTree.ts
 - `Architecture & Directory Layout` --references--> `CharacterBuild`  [INFERRED]
   AGENTS.md → src/types/poe.ts
-- `Architecture & Directory Layout` --references--> `EquipSlot`  [INFERRED]
-  AGENTS.md → src/types/poe.ts
 - `Architecture & Directory Layout` --references--> `ParsedItem`  [INFERRED]
   AGENTS.md → src/types/poe.ts
-- `flush_events_async()` --calls--> `build_http_client()`  [EXTRACTED]
-  src-tauri/src/analytics.rs → src-tauri/src/ggg_oauth.rs
+- `Architecture & Directory Layout` --references--> `EquipSlot`  [INFERRED]
+  AGENTS.md → src/types/poe.ts
+- `AppStoreState` --references--> `AppTheme`  [EXTRACTED]
+  src/stores/useAppStore.ts → src/types/poe.ts
 
 ## Import Cycles
 - 1-file cycle: `src-tauri/src/item_capture.rs -> src-tauri/src/item_capture.rs`
@@ -284,7 +289,7 @@ Cohesion: 0.33
 Nodes (6): on, pull_request, push, branches, branches, tags
 
 ## Knowledge Gaps
-- **2 isolated node(s):** `poe2-extractor`, `exilehud`
+- **2 isolated node(s):** `exilehud`, `poe2-extractor`
   These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 431 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
 - **10 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
@@ -292,16 +297,16 @@ Nodes (6): on, pull_request, push, branches, branches, tags
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `react-i18next` connect `App.tsx` to `package.json`, `CharacterStatsContent.tsx`, `CurrencyExchangeModal.tsx`, `dependencies`, `SkillTreeModal.tsx`, `InGameOverlay.tsx`, `index.ts`, `poe2Mods.ts`, `CharacterStatsContent.tsx`, `SettingsModal.tsx`?**
-  _High betweenness centrality (0.076) - this node is a cross-community bridge._
-- **What connects `poe2-extractor`, `exilehud` to the rest of the system?**
+  _High betweenness centrality (0.073) - this node is a cross-community bridge._
+- **What connects `exilehud`, `poe2-extractor` to the rest of the system?**
   _2 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `item_capture.rs` be split into smaller, more focused modules?**
   _Cohesion score 0.04 - nodes in this community are weakly interconnected._
 - **Why does `react` connect `App.tsx` to `package.json`, `CharacterStatsContent.tsx`, `storage.ts`, `CurrencyExchangeModal.tsx`, `dependencies`, `SkillTreeModal.tsx`, `useBuildStore.ts`, `InGameOverlay.tsx`, `index.ts`, `poe2Mods.ts`, `CharacterStatsContent.tsx`, `SettingsModal.tsx`?**
-  _High betweenness centrality (0.075) - this node is a cross-community bridge._
+  _High betweenness centrality (0.070) - this node is a cross-community bridge._
 - **Should `App.tsx` be split into smaller, more focused modules?**
   _Cohesion score 0.1337126600284495 - nodes in this community are weakly interconnected._
 - **Why does `lucide-react` connect `App.tsx` to `package.json`, `CharacterStatsContent.tsx`, `CurrencyExchangeModal.tsx`, `dependencies`, `SkillTreeModal.tsx`, `InGameOverlay.tsx`, `index.ts`, `poe2Mods.ts`, `CharacterStatsContent.tsx`, `SettingsModal.tsx`?**
-  _High betweenness centrality (0.069) - this node is a cross-community bridge._
+  _High betweenness centrality (0.064) - this node is a cross-community bridge._
 - **Should `observability.rs` be split into smaller, more focused modules?**
   _Cohesion score 0.05543859649122807 - nodes in this community are weakly interconnected._
