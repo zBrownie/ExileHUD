@@ -34,4 +34,19 @@ if (updatedCargoToml === cargoToml && !cargoToml.includes(`version = "${version}
 }
 fs.writeFileSync(cargoTomlPath, updatedCargoToml, 'utf8');
 
-console.log(`Synced version ${version} to package.json, src-tauri/tauri.conf.json, and src-tauri/Cargo.toml`);
+// 4. src-tauri/Cargo.lock (only exilehud package version)
+const cargoLockPath = path.join(root, 'src-tauri', 'Cargo.lock');
+if (fs.existsSync(cargoLockPath)) {
+  const cargoLock = fs.readFileSync(cargoLockPath, 'utf8');
+  const lockPattern = /(\[\[package\]\]\r?\nname = "exilehud"\r?\nversion = ")([^"]+)(")/;
+  const updatedCargoLock = cargoLock.replace(lockPattern, `$1${version}$3`);
+  if (updatedCargoLock === cargoLock && !lockPattern.test(cargoLock)) {
+    console.error('Failed to update version in src-tauri/Cargo.lock');
+    process.exit(1);
+  }
+  fs.writeFileSync(cargoLockPath, updatedCargoLock, 'utf8');
+}
+
+console.log(
+  `Synced version ${version} to package.json, src-tauri/tauri.conf.json, src-tauri/Cargo.toml, and src-tauri/Cargo.lock`
+);
