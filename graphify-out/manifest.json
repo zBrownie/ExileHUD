@@ -6,9 +6,9 @@
     "semantic_hash": ""
   },
   "package.json": {
-    "mtime": 1797963805.1155274,
-    "seen": 1797963943.3529005,
-    "ast_hash": "9550d40e7de01af88a203561cc4c80f4",
+    "mtime": 1797965516.661219,
+    "seen": 1797966968.395978,
+    "ast_hash": "0c32166928371f5cc4518719ef3b05ac",
     "semantic_hash": ""
   },
   "src-tauri/Cargo.toml": {
@@ -173,18 +173,6 @@
     "ast_hash": "8f3a513ab767dc7a39f4ff4dd3f6cbd2",
     "semantic_hash": ""
   },
-  "public/tauri.svg": {
-    "mtime": 1797884446.8082652,
-    "seen": 1797886917.6682513,
-    "ast_hash": "f0966ff85db99f2d00771f92d18c9e7f",
-    "semantic_hash": ""
-  },
-  "public/vite.svg": {
-    "mtime": 1797884446.8082652,
-    "seen": 1797886917.6682525,
-    "ast_hash": "8e3a10e157f75ada21ab742c022d5430",
-    "semantic_hash": ""
-  },
   "src-tauri/icons/128x128.png": {
     "mtime": 1797964207.3764355,
     "seen": 1797964259.7234178,
@@ -269,12 +257,6 @@
     "ast_hash": "1e800fc7c67b51297d2c6093b9ee6d80",
     "semantic_hash": ""
   },
-  "src/assets/react.svg": {
-    "mtime": 1797884446.806754,
-    "seen": 1797886917.668267,
-    "ast_hash": "f0402b67b6ce880f65666bb49e841696",
-    "semantic_hash": ""
-  },
   "tests/parsers.test.mjs": {
     "mtime": 1797960473.6416438,
     "seen": 1797960485.792106,
@@ -288,9 +270,9 @@
     "semantic_hash": ""
   },
   ".github/workflows/release.yml": {
-    "mtime": 1797962448.6746657,
-    "seen": 1797963653.6315427,
-    "ast_hash": "ad34cb7cb51cabc3076004936f288974",
+    "mtime": 1797966232.035369,
+    "seen": 1797966968.393898,
+    "ast_hash": "5932406832b7dba6b8ccd0066a472861",
     "semantic_hash": ""
   },
   "src-tauri/src/secure_store.rs": {
@@ -321,12 +303,6 @@
     "mtime": 1797960207.6368778,
     "seen": 1797960233.3292933,
     "ast_hash": "82da95623c63dd56dd9fed4ec9c890af",
-    "semantic_hash": ""
-  },
-  "overlay-design-concepts.html": {
-    "mtime": 1797888563.9223258,
-    "seen": 1797888881.4291615,
-    "ast_hash": "94df1299eaaf1fc6cac5c55531a364e7",
     "semantic_hash": ""
   },
   "src-tauri/src/item_capture.rs": {
@@ -20777,12 +20753,6 @@
     "ast_hash": "e4e87c448ec3d7820fd6ae1799cbd6be",
     "semantic_hash": ""
   },
-  "poetips-redesign.html": {
-    "mtime": 1797912638.644895,
-    "seen": 1797912744.0452173,
-    "ast_hash": "1d34425236022055308dbd035042b769",
-    "semantic_hash": ""
-  },
   "eslint.config.js": {
     "mtime": 1797962782.4465222,
     "seen": 1797963653.6319895,
@@ -20921,12 +20891,6 @@
     "ast_hash": "7226e64f24020b97aaf291ff386231fd",
     "semantic_hash": ""
   },
-  "design-options.html": {
-    "mtime": 1797958335.7657504,
-    "seen": 1797958959.70835,
-    "ast_hash": "3f0382352cac4d6ab3540e4264e329da",
-    "semantic_hash": ""
-  },
   "src/components/character/SkillsTab.tsx": {
     "mtime": 1797959639.7027304,
     "seen": 1797959754.571327,
@@ -21009,12 +20973,6 @@
     "mtime": 1797964220.017965,
     "seen": 1797964258.9010372,
     "ast_hash": "51a443d6aff15e34e7b5dcf245c61074",
-    "semantic_hash": ""
-  },
-  "logo-options.html": {
-    "mtime": 1797964041.990057,
-    "seen": 1797964258.919355,
-    "ast_hash": "a2b0abf2abc271f4edf8eb1bdd28f817",
     "semantic_hash": ""
   },
   "public/logo.svg": {
