@@ -1,0 +1,33 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "CommonJS",
+    "moduleResolution": "node",
+    "ignoreDeprecations": "6.0",
+    "outDir": ".test-dist",
+    "rootDir": "src",
+    "strict": true,
+    "skipLibCheck": true,
+    "esModuleInterop": true
+  },
+  "include": [
+    "src/i18n/locales/pt-BR.ts",
+    "src/i18n/locales/en-US.ts",
+    "src/lib/buildStorage.ts",
+    "src/lib/currencyExchange.ts",
+    "src/lib/gemCatalog.ts",
+    "src/lib/itemIcons.ts",
+    "src/lib/itemParser.ts",
+    "src/lib/itemSets.ts",
+    "src/lib/pobParser.ts",
+    "src/lib/poe2Mods.ts",
+    "src/lib/sampleData.ts",
+    "src/lib/skillDamageCalculator.ts",
+    "src/lib/skillTree.ts",
+    "src/lib/statCalculator.ts",
+    "src/lib/storage.ts",
+    "src/lib/weaponUtils.ts",
+    "src/stores/useBuildStore.ts",
+    "src/types/poe.ts"
+  ]
+}
