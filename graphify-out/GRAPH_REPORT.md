@@ -1,24 +1,24 @@
 # Graph Report - poetips  (2026-12-22)
 
 ## Corpus Check
-- 97 files · ~170,413 words
+- 98 files · ~172,366 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 5 file(s) not represented in the graph (top: (none) 2, .example 1, .icns 1)
 
 ## Summary
-- 1205 nodes · 2367 edges · 58 communities (47 shown, 11 thin omitted)
+- 1208 nodes · 2373 edges · 59 communities (50 shown, 9 thin omitted)
 - Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 23 edges (avg confidence: 0.87)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `b13ffe42`
+- Built from commit: `a30b11ac`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
 - with
 - item_capture.rs
-- App.tsx
+- useBuildStore.ts
 - observability.rs
 - lib.rs
 - ggg_oauth.rs
@@ -51,7 +51,7 @@
 - currency_exchange.rs
 - InGameOverlay.tsx
 - index.ts
-- devDependencies
+- eslint.config.js
 - GggAuthState
 - i18n.test.mjs
 - secure_store.rs
@@ -59,10 +59,10 @@
 - build_http_client
 - tauriMock.ts
 - react
-- AGENTS.md
+- ParsedItem
 - CharacterStatsContent.tsx
 - poe.ts
-- @semantic-release/changelog@^8.0.0
+- SettingsModal.tsx
 - sync-version.mjs
 - test
 - build-tauri
@@ -70,16 +70,17 @@
 - env
 - release
 - on
-- @types/react-dom@^19.1.6
+- gggApi.ts
+- ItemIcon.tsx
 
 ## God Nodes (most connected - your core abstractions)
-1. `App()` - 40 edges
+1. `App()` - 41 edges
 2. `SkillTreeModal()` - 35 edges
 3. `InGameOverlay()` - 31 edges
 4. `useBuildStore` - 25 edges
 5. `EquipSlot` - 22 edges
 6. `SettingsModal()` - 20 edges
-7. `react` - 19 edges
+7. `react` - 20 edges
 8. `hasLocalStorage()` - 19 edges
 9. `with` - 18 edges
 10. `react-i18next` - 18 edges
@@ -93,37 +94,37 @@
   AGENTS.md → src/types/poe.ts
 - `Architecture & Directory Layout` --references--> `ParsedItem`  [INFERRED]
   AGENTS.md → src/types/poe.ts
-- `SettingsModalProps` --references--> `CharacterBuild`  [EXTRACTED]
-  src/components/SettingsModal.tsx → src/types/poe.ts
+- `ItemDetailsProps` --references--> `ParsedItem`  [EXTRACTED]
+  src/components/ItemDetails.tsx → src/types/poe.ts
 
 ## Import Cycles
 - 1-file cycle: `src-tauri/src/item_capture.rs -> src-tauri/src/item_capture.rs`
 
-## Communities (58 total, 11 thin omitted)
+## Communities (59 total, 9 thin omitted)
 
 ### Community 0 - "with"
 Cohesion: 0.09
 Nodes (23): runs-on, steps, runs-on, steps, jobs, audit-js, audit-rust, name (+15 more)
 
-### Community 2 - "App.tsx"
-Cohesion: 0.17
-Nodes (18): lucide-react, react-i18next, CatalogModal, CharacterSheetModal, SavedSetsModal, CatalogModal(), CatalogModalProps, CharacterSheetModalProps (+10 more)
+### Community 2 - "useBuildStore.ts"
+Cohesion: 0.12
+Nodes (31): SavedSetsModal(), SavedSetsModalProps, SettingsModalProps, UseTauriEventsOptions, isValidBuildShape(), loadSavedBuild(), normalizeAttributeChoices(), saveBuild() (+23 more)
 
 ### Community 3 - "observability.rs"
-Cohesion: 0.06
-Nodes (56): APP_LOCALE_REF, buffer_mutex(), clear_buffer(), current_locale(), drain_buffer(), EVENT_BUFFER, flush_events_async(), FLUSH_INTERVAL_SECS (+48 more)
+Cohesion: 0.05
+Nodes (59): ENV_KEYS, load_dev_env(), main(), APP_LOCALE_REF, buffer_mutex(), clear_buffer(), current_locale(), drain_buffer() (+51 more)
 
 ### Community 4 - "lib.rs"
 Cohesion: 0.07
 Nodes (32): attach_builds_browser_menu(), builds_browser_cache_path(), BUILDS_BROWSER_DEFAULT_URL, BUILDS_BROWSER_LABEL, is_allowed_builds_browser_url(), is_valid_mobalytics_url(), load_last_builds_url(), open_builds_browser() (+24 more)
 
 ### Community 5 - "ggg_oauth.rs"
-Cohesion: 0.10
+Cohesion: 0.09
 Nodes (18): extract_query_param(), GGG_API_BASE, GGG_AUTHORIZE_URL, GGG_TOKEN_URL, OAUTH_TIMEOUT_SECS, OAuthSessionInfo, OAuthTokenApiResponse, percent_decode() (+10 more)
 
 ### Community 6 - "client_log.rs"
-Cohesion: 0.07
-Nodes (23): ENV_KEYS, load_dev_env(), main(), ClientLogState, ClientLogStatus, extract_zone_from_log_line(), find_default_client_log(), get_client_log_status() (+15 more)
+Cohesion: 0.09
+Nodes (20): ClientLogState, ClientLogStatus, extract_zone_from_log_line(), find_default_client_log(), get_client_log_status(), set_client_log_path(), start_client_log_watcher(), test_extract_zone_from_log_line() (+12 more)
 
 ### Community 7 - "compilerOptions"
 Cohesion: 0.11
@@ -142,8 +143,8 @@ Cohesion: 0.33
 Nodes (5): description, identifier, permissions, $schema, windows
 
 ### Community 11 - "CharacterStatsContent.tsx"
-Cohesion: 0.12
-Nodes (33): formatDiff(), SkillsTab(), useItemIconsMap(), buildNameCandidates(), byIdCache, formatGemTags(), GemAttributeTone, GemCatalog (+25 more)
+Cohesion: 0.17
+Nodes (23): formatDiff(), SkillsTab(), useItemIconsMap(), buildNameCandidates(), byIdCache, formatGemTags(), GemAttributeTone, GemCatalog (+15 more)
 
 ### Community 12 - "Extração de Assets da Árvore de Habilidades (PoE 2)"
 Cohesion: 0.08
@@ -162,8 +163,8 @@ Cohesion: 0.13
 Nodes (15): with, args, cache, components, fetch-depth, node-version, persist-credentials, prerelease (+7 more)
 
 ### Community 20 - "storage.ts"
-Cohesion: 0.08
-Nodes (54): LocalPobBuildInfo, SettingsModal(), handleLogin(), handleLogout(), handleRefreshCharacters(), handleSelectCharacter(), SettingsModalProps, useTauriEvents() (+46 more)
+Cohesion: 0.19
+Nodes (25): useTauriEvents(), getGggAuthStatus(), DEFAULT_CAPTURE_HOTKEY, DEFAULT_HOTKEY, DEFAULT_OPACITY, getStoredCaptureHotkey(), getStoredGggActiveCharacter(), getStoredGggClientId() (+17 more)
 
 ### Community 22 - "[0.1.0] - 2026-12-21"
 Cohesion: 0.50
@@ -174,12 +175,12 @@ Cohesion: 0.09
 Nodes (41): CurrencyExchangeModal(), loadMarkets(), CurrencyExchangeModalProps, CurrencyRefreshButton(), CurrencyRefreshButtonProps, FilterMode, formatCooldownLabel(), loadCachedExchange() (+33 more)
 
 ### Community 24 - "dependencies"
-Cohesion: 0.09
-Nodes (23): dependencies, @fontsource/inter@^5.3.2, @fontsource/jetbrains-mono@^5.3.1, i18next@^27.2.16, lucide-react@^1.94.0, react@^19.1.0, react-dom@^19.1.0, react-i18next@^18.0.4 (+15 more)
+Cohesion: 0.10
+Nodes (21): dependencies, @fontsource/inter@^5.3.2, @fontsource/jetbrains-mono@^5.3.1, lucide-react@^1.94.0, react@^19.1.0, react-dom@^19.1.0, @sentry/react@^11.28.0, @tauri-apps/api@^2 (+13 more)
 
 ### Community 25 - "SkillTreeModal.tsx"
-Cohesion: 0.05
-Nodes (83): ATTR_COLORS, ATTR_SHORT, AttrPickerState, Camera, drawSkillTreeCanvas(), DrawSkillTreeParams, getBackgroundCanvas(), getNodeRadius() (+75 more)
+Cohesion: 0.07
+Nodes (61): ItemDetails(), ItemDetailsProps, ATTR_COLORS, ATTR_SHORT, AttrPickerState, Camera, drawSkillTreeCanvas(), DrawSkillTreeParams (+53 more)
 
 ### Community 26 - "poe2-extractor/src/main.rs"
 Cohesion: 0.10
@@ -194,12 +195,12 @@ Cohesion: 0.07
 Nodes (32): concurrency, cancel-in-progress, group, jobs, tauri-e2e, web-e2e, name, on (+24 more)
 
 ### Community 30 - "package.json"
-Cohesion: 0.12
-Nodes (16): @semantic-release/exec@^8.0.1, @semantic-release/git@^12.0.0, @types/react@^19.1.8, typescript@~6.0.3, @wdio/local-runner@^10.2.0, @wdio/spec-reporter@^10.2.0, name, private (+8 more)
+Cohesion: 0.08
+Nodes (35): devDependencies, eslint@^10.17.0, linkedom@^0.18.15, semantic-release@^26.0.3, @semantic-release/changelog@^8.0.0, @semantic-release/exec@^8.0.1, @semantic-release/git@^12.0.0, @tauri-apps/cli@^2 (+27 more)
 
 ### Community 31 - "App.tsx"
-Cohesion: 0.14
-Nodes (12): App(), handleConfirmSaveSet(), handleImportPob(), handleOpenBuildsBrowser(), handleParseManualItem(), handleReadClipboard(), importRawItemText(), CurrencyExchangeModal (+4 more)
+Cohesion: 0.11
+Nodes (18): react, App(), handleConfirmSaveSet(), handleImportPob(), handleOpenBuildsBrowser(), handleParseManualItem(), handleReadClipboard(), importRawItemText() (+10 more)
 
 ### Community 32 - "scripts"
 Cohesion: 0.22
@@ -210,20 +211,20 @@ Cohesion: 0.25
 Nodes (6): @sentry/vite-plugin@^11.29.0, vite@^8.0.16, @vitejs/plugin-react@^6.0.2, @sentry/vite-plugin, vite, @vitejs/plugin-react
 
 ### Community 34 - "currency_exchange.rs"
-Cohesion: 0.14
+Cohesion: 0.15
 Nodes (18): ApiCurrencyExchangeResponse, CACHED_TRADE_STATS, CurrencyExchangeResult, CurrencyMarket, FETCH_COOLDOWN_SECS, fetch_currency_exchange(), fetch_hour(), fetch_poe2_trade_stats() (+10 more)
 
 ### Community 36 - "InGameOverlay.tsx"
 Cohesion: 0.07
-Nodes (25): EquipmentPaperdoll(), PAPERDOLL_SLOTS, SLOT_AREA_CLASS, SlotSilhouette(), formatClock(), formatDate(), getDefaultPositions(), getDefaultSizes() (+17 more)
+Nodes (21): formatClock(), formatDate(), getDefaultPositions(), getDefaultSizes(), InGameOverlay(), clampPosition(), handleResetLayout(), handleTitlePointerMove() (+13 more)
 
 ### Community 37 - "index.ts"
 Cohesion: 0.07
-Nodes (33): @tauri-apps/api, ErrorBoundaryInner, formatKeyboardEvent(), SettingsOverlayTab(), SettingsOverlayTabProps, applyDocumentLocale(), detectInitialLocale(), i18next (+25 more)
+Nodes (37): i18next@^27.2.16, i18next, ErrorBoundary, ErrorBoundaryInner, ErrorBoundaryState, formatKeyboardEvent(), SettingsOverlayTab(), SettingsOverlayTabProps (+29 more)
 
-### Community 38 - "devDependencies"
-Cohesion: 0.10
-Nodes (21): devDependencies, eslint@^10.17.0, @eslint/js@^10.0.1, eslint-plugin-react-hooks@^7.1.1, linkedom@^0.18.15, semantic-release@^26.0.3, @tauri-apps/cli@^2, @types/pako@^3.0.0 (+13 more)
+### Community 38 - "eslint.config.js"
+Cohesion: 0.29
+Nodes (6): @eslint/js@^10.0.1, eslint-plugin-react-hooks@^7.1.1, typescript-eslint@^8.76.0, @eslint/js, eslint-plugin-react-hooks, typescript-eslint
 
 ### Community 39 - "GggAuthState"
 Cohesion: 0.33
@@ -246,20 +247,24 @@ Cohesion: 0.27
 Nodes (7): encodePob2XmlToCode(), installTauriMock(), TauriMockOptions, pako@^3.0.3, @playwright/test@^1.66.1, pako, @playwright/test
 
 ### Community 45 - "react"
-Cohesion: 0.18
-Nodes (5): react, ErrorBoundary, ErrorBoundaryState, useWindowControls(), UseWindowControlsOptions
+Cohesion: 0.22
+Nodes (3): @tauri-apps/api, useWindowControls(), UseWindowControlsOptions
 
-### Community 46 - "AGENTS.md"
-Cohesion: 0.40
-Nodes (3): Code & Workflow Conventions, Common Commands, Project Overview
+### Community 46 - "ParsedItem"
+Cohesion: 0.18
+Nodes (10): Architecture & Directory Layout, Code & Workflow Conventions, Common Commands, Project Overview, EquipmentPaperdoll(), EquipmentPaperdollProps, PAPERDOLL_SLOTS, SLOT_AREA_CLASS (+2 more)
 
 ### Community 47 - "CharacterStatsContent.tsx"
-Cohesion: 0.20
-Nodes (14): Architecture & Directory Layout, CharacterSheetModal(), CharacterStatsContent(), renderStatDelta(), CharacterStatsContentProps, CharacterStatsTab, ClassCrestSvg(), formatDiff() (+6 more)
+Cohesion: 0.23
+Nodes (11): react-i18next@^18.0.4, react-i18next, CharacterSheetModal, CharacterSheetModal(), CharacterSheetModalProps, CharacterStatsContent(), renderStatDelta(), CharacterStatsTab (+3 more)
 
 ### Community 48 - "poe.ts"
-Cohesion: 0.22
-Nodes (12): handleLoadLocalPob(), decodeBase64UrlToUint8Array(), extractSkillGroups(), inflateWithLimit(), parsePob2Code(), parsePob2Xml(), parsePobGem(), POB_SLOT_MAP (+4 more)
+Cohesion: 0.17
+Nodes (16): CatalogModal, CatalogModal(), CatalogModalProps, CharacterStatsContentProps, CatalogItemEntry, POE2_ITEM_CATALOG, extractSkillGroups(), parsePobGem() (+8 more)
+
+### Community 49 - "SettingsModal.tsx"
+Cohesion: 0.27
+Nodes (15): LocalPobBuildInfo, SettingsModal(), handleLoadLocalPob(), handleLogin(), handleLogout(), handleRefreshCharacters(), handleSelectCharacter(), fetchGggCharacters() (+7 more)
 
 ### Community 50 - "sync-version.mjs"
 Cohesion: 0.10
@@ -289,25 +294,33 @@ Nodes (7): release, released, version, if, needs, outputs, runs-on
 Cohesion: 0.29
 Nodes (7): on, pull_request, push, workflow_dispatch, branches, branches, tags
 
+### Community 57 - "gggApi.ts"
+Cohesion: 0.16
+Nodes (14): fetchGggCharacterBuild(), GGG_SLOT_MAP, GggAuthStatus, GggCharacterSummary, GggRawGem, GggRawItem, GggRawProperty, GggSessionInfo (+6 more)
+
+### Community 58 - "ItemIcon.tsx"
+Cohesion: 0.26
+Nodes (11): ItemIconProps, COMMON_BASE_PREFIXES, findMagicAffixedBaseMatch(), getSortedKeys(), iconUrlCache, ItemIconLookupInput, ItemIconsMap, joinIconUrl() (+3 more)
+
 ## Knowledge Gaps
-- **2 isolated node(s):** `poe2-extractor`, `exilehud`
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 481 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **11 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **2 isolated node(s):** `exilehud`, `poe2-extractor`
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 482 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **9 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `react-i18next` connect `App.tsx` to `CharacterStatsContent.tsx`, `storage.ts`, `CurrencyExchangeModal.tsx`, `dependencies`, `SkillTreeModal.tsx`, `package.json`, `InGameOverlay.tsx`, `index.ts`, `react`, `CharacterStatsContent.tsx`?**
-  _High betweenness centrality (0.079) - this node is a cross-community bridge._
-- **What connects `poe2-extractor`, `exilehud` to the rest of the system?**
+- **Why does `react` connect `App.tsx` to `useBuildStore.ts`, `CharacterStatsContent.tsx`, `storage.ts`, `CurrencyExchangeModal.tsx`, `dependencies`, `SkillTreeModal.tsx`, `package.json`, `InGameOverlay.tsx`, `index.ts`, `react`, `CharacterStatsContent.tsx`, `poe.ts`, `SettingsModal.tsx`, `ItemIcon.tsx`?**
+  _High betweenness centrality (0.072) - this node is a cross-community bridge._
+- **What connects `exilehud`, `poe2-extractor` to the rest of the system?**
   _2 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `with` be split into smaller, more focused modules?**
   _Cohesion score 0.09057971014492754 - nodes in this community are weakly interconnected._
-- **Why does `react` connect `react` to `App.tsx`, `CharacterStatsContent.tsx`, `storage.ts`, `CurrencyExchangeModal.tsx`, `dependencies`, `SkillTreeModal.tsx`, `package.json`, `InGameOverlay.tsx`, `index.ts`, `CharacterStatsContent.tsx`?**
-  _High betweenness centrality (0.077) - this node is a cross-community bridge._
+- **Why does `react-i18next` connect `CharacterStatsContent.tsx` to `useBuildStore.ts`, `CharacterStatsContent.tsx`, `CurrencyExchangeModal.tsx`, `SkillTreeModal.tsx`, `package.json`, `App.tsx`, `InGameOverlay.tsx`, `index.ts`, `ParsedItem`, `poe.ts`, `SettingsModal.tsx`?**
+  _High betweenness centrality (0.070) - this node is a cross-community bridge._
 - **Should `item_capture.rs` be split into smaller, more focused modules?**
   _Cohesion score 0.04 - nodes in this community are weakly interconnected._
-- **Why does `lucide-react` connect `App.tsx` to `CharacterStatsContent.tsx`, `storage.ts`, `CurrencyExchangeModal.tsx`, `dependencies`, `SkillTreeModal.tsx`, `package.json`, `InGameOverlay.tsx`, `index.ts`, `react`, `CharacterStatsContent.tsx`?**
-  _High betweenness centrality (0.076) - this node is a cross-community bridge._
-- **Should `observability.rs` be split into smaller, more focused modules?**
-  _Cohesion score 0.059076682316118935 - nodes in this community are weakly interconnected._
+- **Why does `pako` connect `tauriMock.ts` to `parsers.test.mjs`, `package.json`, `poe.ts`?**
+  _High betweenness centrality (0.063) - this node is a cross-community bridge._
+- **Should `useBuildStore.ts` be split into smaller, more focused modules?**
+  _Cohesion score 0.12063492063492064 - nodes in this community are weakly interconnected._

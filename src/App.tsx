@@ -26,6 +26,7 @@ import {
   X,
 } from 'lucide-react';
 import { EquipmentPaperdoll } from './components/EquipmentPaperdoll';
+import { AppLogo } from './components/AppLogo';
 import { InGameOverlay } from './components/InGameOverlay';
 import { ItemDetails } from './components/ItemDetails';
 import { ModAdder } from './components/ModAdder';
@@ -345,6 +346,7 @@ export function App() {
             }}
           >
             <div className="titlebar-left" data-tauri-drag-region>
+              <AppLogo size={18} className="brand-logo" />
               <span
                 className={`status-dot ${clientLogActive ? 'online' : ''}`}
                 title={

@@ -1,7 +1,7 @@
 {
   "0": "with",
   "1": "item_capture.rs",
-  "2": "App.tsx",
+  "2": "useBuildStore.ts",
   "3": "observability.rs",
   "4": "lib.rs",
   "5": "ggg_oauth.rs",
@@ -37,7 +37,7 @@
   "35": "buildStorage.test.mjs",
   "36": "InGameOverlay.tsx",
   "37": "index.ts",
-  "38": "devDependencies",
+  "38": "eslint.config.js",
   "39": "GggAuthState",
   "40": "i18n.test.mjs",
   "41": "secure_store.rs",
@@ -45,10 +45,10 @@
   "43": "build_http_client",
   "44": "tauriMock.ts",
   "45": "react",
-  "46": "AGENTS.md",
+  "46": "ParsedItem",
   "47": "CharacterStatsContent.tsx",
   "48": "poe.ts",
-  "49": "@semantic-release/changelog@^8.0.0",
+  "49": "SettingsModal.tsx",
   "50": "sync-version.mjs",
   "51": "test",
   "52": "build-tauri",
@@ -56,5 +56,6 @@
   "54": "env",
   "55": "release",
   "56": "on",
-  "57": "@types/react-dom@^19.1.6"
+  "57": "gggApi.ts",
+  "58": "ItemIcon.tsx"
 }
