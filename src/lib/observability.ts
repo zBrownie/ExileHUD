@@ -22,7 +22,9 @@ let sentryActive = false;
 export function sanitizeLogText(input: string): string {
   return input
     .replace(/([\\/])users([\\/])[^\\/\s]+/gi, '$1Users$2<USER>')
-    .replace(/bearer\s+[^\s"']+/gi, 'Bearer <REDACTED>');
+    .replace(/bearer\s+[^\s"']+/gi, 'Bearer <REDACTED>')
+    .replace(/(access_token|refresh_token|code_verifier|apikey)=([^&\s"']+)/gi, '$1=<REDACTED>')
+    .replace(/(^|[?&\s])code=([^&\s"']+)/gi, '$1code=<REDACTED>');
 }
 
 export function isTelemetryOptIn(): boolean {

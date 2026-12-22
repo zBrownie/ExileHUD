@@ -2,6 +2,8 @@ use serde::Serialize;
 use std::fs;
 use std::path::{Path, PathBuf};
 
+const MAX_POB_XML_BYTES: u64 = 10 * 1024 * 1024;
+
 #[derive(Debug, Serialize)]
 pub struct LocalPobBuildInfo {
     pub name: String,
@@ -91,6 +93,11 @@ pub fn read_local_pob_build(path: String) -> Result<String, String> {
     let base_dir = find_pob2_builds_dir()
         .ok_or_else(|| "Diretório de builds do Path of Building 2 não encontrado.".to_string())?;
     let safe_path = validate_pob_build_path(&base_dir, Path::new(&path))?;
+    let meta = fs::metadata(&safe_path)
+        .map_err(|e| format!("Não foi possível verificar tamanho da build PoB2: {e}"))?;
+    if meta.len() > MAX_POB_XML_BYTES {
+        return Err("Arquivo XML do Path of Building 2 excede o limite de 10 MB.".to_string());
+    }
     fs::read_to_string(&safe_path).map_err(|e| format!("Não foi possível ler build PoB2: {e}"))
 }
 

@@ -36,9 +36,9 @@
     "semantic_hash": ""
   },
   "src-tauri/src/ggg_oauth.rs": {
-    "mtime": 1797948994.1625907,
-    "seen": 1797949042.2511163,
-    "ast_hash": "f619907b9867361f86a8d76b0a30cb28",
+    "mtime": 1797962159.9111812,
+    "seen": 1797962182.5003436,
+    "ast_hash": "adfc3faaa6250b06768716662ab0208e",
     "semantic_hash": ""
   },
   "src-tauri/src/lib.rs": {
@@ -54,9 +54,9 @@
     "semantic_hash": ""
   },
   "src-tauri/src/pob_local.rs": {
-    "mtime": 1797960862.6960077,
-    "seen": 1797960882.9285865,
-    "ast_hash": "afcfa91f9034b98e5f8fa1766b456b05",
+    "mtime": 1797962159.94383,
+    "seen": 1797962182.5013685,
+    "ast_hash": "8a648e7fe0cab563eb0002d2640c5c09",
     "semantic_hash": ""
   },
   "src-tauri/tauri.conf.json": {
@@ -156,9 +156,9 @@
     "semantic_hash": ""
   },
   "vite.config.ts": {
-    "mtime": 1797948739.0560157,
-    "seen": 1797948781.525736,
-    "ast_hash": "da915c128fcec98347758cbf54a08fa0",
+    "mtime": 1797962169.2548127,
+    "seen": 1797962182.520346,
+    "ast_hash": "704721a4b8ffc10e7274ce6c355c5aec",
     "semantic_hash": ""
   },
   "README.md": {
@@ -288,9 +288,9 @@
     "semantic_hash": ""
   },
   ".github/workflows/release.yml": {
-    "mtime": 1797961013.7723186,
-    "seen": 1797961029.1261334,
-    "ast_hash": "585d22bfbd33c6b465238f58b719b4e9",
+    "mtime": 1797961687.7695262,
+    "seen": 1797962182.4946318,
+    "ast_hash": "7fdad726f56070a8d553d82112a04455",
     "semantic_hash": ""
   },
   "src-tauri/src/secure_store.rs": {
@@ -20844,9 +20844,9 @@
     "semantic_hash": ""
   },
   "src-tauri/src/observability.rs": {
-    "mtime": 1797948990.8634136,
-    "seen": 1797949042.2516813,
-    "ast_hash": "99d0147765efd988835a2a78c69f4f47",
+    "mtime": 1797962169.179345,
+    "seen": 1797962182.5013654,
+    "ast_hash": "d39110ea2ab281bb536ce44324c39d16",
     "semantic_hash": ""
   },
   "src/components/ErrorBoundary.tsx": {
@@ -20856,9 +20856,9 @@
     "semantic_hash": ""
   },
   "src/lib/observability.ts": {
-    "mtime": 1797948983.103122,
-    "seen": 1797949042.255787,
-    "ast_hash": "d3180d018c9a4c1640fa955cec0115dc",
+    "mtime": 1797962169.2206864,
+    "seen": 1797962182.513112,
+    "ast_hash": "eb61f7595358449f6328eafa503c3ddf",
     "semantic_hash": ""
   },
   "src-tauri/src/analytics.rs": {

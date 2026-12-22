@@ -18,7 +18,7 @@ export default defineConfig(() => ({
   ],
 
   build: {
-    sourcemap: true,
+    sourcemap: process.env.SENTRY_AUTH_TOKEN ? "hidden" : false,
   },
 
   // Vite options tailored for Tauri development and only applied in `tauri dev` or `tauri build`

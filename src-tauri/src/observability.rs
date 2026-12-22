@@ -75,6 +75,41 @@ pub fn sanitize_text(input: &str) -> String {
             continue;
         }
 
+        // Redact sensitive key=value parameters (tokens, OAuth codes, API keys)
+        let kv_prefixes: &[&[u8]] = &[
+            b"access_token=",
+            b"refresh_token=",
+            b"code_verifier=",
+            b"apikey=",
+        ];
+        let mut matched_kv: Option<&[u8]> = kv_prefixes
+            .iter()
+            .copied()
+            .find(|prefix| i + prefix.len() <= lower_bytes.len() && lower_bytes[i..].starts_with(prefix));
+
+        if matched_kv.is_none()
+            && i + 5 <= lower_bytes.len()
+            && lower_bytes[i..].starts_with(b"code=")
+            && (i == 0 || matches!(bytes[i - 1], b'?' | b'&') || bytes[i - 1].is_ascii_whitespace())
+        {
+            matched_kv = Some(b"code=");
+        }
+
+        if let Some(prefix) = matched_kv {
+            out.push_str(&input[i..i + prefix.len()]);
+            out.push_str("<REDACTED>");
+            i += prefix.len();
+            while i < bytes.len()
+                && bytes[i] != b'&'
+                && !bytes[i].is_ascii_whitespace()
+                && bytes[i] != b'"'
+                && bytes[i] != b'\''
+            {
+                i += 1;
+            }
+            continue;
+        }
+
         // Copy next UTF-8 char
         if let Some(ch) = input[i..].chars().next() {
             out.push(ch);
@@ -396,5 +431,16 @@ mod tests {
         let input = "Path /Users/alice/AppData/Local/exilehud";
         let sanitized = sanitize_text(input);
         assert_eq!(sanitized, "Path /Users/<USER>/AppData/Local/exilehud");
+    }
+
+    #[test]
+    fn test_sanitize_text_redacts_oauth_params_and_preserves_exit_code() {
+        let input = "GET /callback?code=secret_code_1&state=ok access_token=tok123 exit_code=0";
+        let sanitized = sanitize_text(input);
+        assert!(!sanitized.contains("secret_code_1"));
+        assert!(!sanitized.contains("tok123"));
+        assert!(sanitized.contains("code=<REDACTED>"));
+        assert!(sanitized.contains("access_token=<REDACTED>"));
+        assert!(sanitized.contains("exit_code=0"));
     }
 }

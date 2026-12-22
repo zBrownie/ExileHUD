@@ -94,12 +94,32 @@ fn percent_encode(input: &str) -> String {
     out
 }
 
+fn percent_decode(input: &str) -> String {
+    let bytes = input.as_bytes();
+    let mut out = Vec::with_capacity(bytes.len());
+    let mut i = 0;
+    while i < bytes.len() {
+        if bytes[i] == b'%' && i + 2 < bytes.len() {
+            if let Ok(hex) = std::str::from_utf8(&bytes[i + 1..i + 3]) {
+                if let Ok(val) = u8::from_str_radix(hex, 16) {
+                    out.push(val);
+                    i += 3;
+                    continue;
+                }
+            }
+        }
+        out.push(bytes[i]);
+        i += 1;
+    }
+    String::from_utf8_lossy(&out).into_owned()
+}
+
 fn extract_query_param(query: &str, key: &str) -> Option<String> {
     for pair in query.split('&') {
         let mut parts = pair.splitn(2, '=');
         if let (Some(k), Some(v)) = (parts.next(), parts.next()) {
             if k == key {
-                return Some(v.to_string());
+                return Some(percent_decode(v));
             }
         }
     }
@@ -338,6 +358,14 @@ pub async fn fetch_ggg_characters(
         .map_err(|e| format!("Erro ao ler JSON de personagens: {e}"))
 }
 
+fn validate_character_name(name: &str) -> Result<String, String> {
+    let trimmed = name.trim();
+    if trimmed.is_empty() || trimmed == "." || trimmed == ".." {
+        return Err("Nome de personagem inválido.".to_string());
+    }
+    Ok(trimmed.to_string())
+}
+
 #[tauri::command]
 pub async fn fetch_ggg_character_detail(
     auth_state: tauri::State<'_, GggAuthState>,
@@ -346,7 +374,8 @@ pub async fn fetch_ggg_character_detail(
 ) -> Result<serde_json::Value, String> {
     let access_token = get_stored_token(&auth_state)?;
     let trimmed_id = validate_client_id(&client_id)?;
-    let encoded_name = percent_encode(character_name.trim());
+    let valid_name = validate_character_name(&character_name)?;
+    let encoded_name = percent_encode(&valid_name);
 
     let client = build_http_client()?;
     let resp = client
@@ -374,11 +403,22 @@ mod tests {
 
     #[test]
     fn test_extract_query_param() {
-        let q = "code=abc123&state=xyz789&empty=";
-        assert_eq!(extract_query_param(q, "code").as_deref(), Some("abc123"));
+        let q = "code=abc%2B123&state=xyz789&empty=";
+        assert_eq!(extract_query_param(q, "code").as_deref(), Some("abc+123"));
         assert_eq!(extract_query_param(q, "state").as_deref(), Some("xyz789"));
         assert_eq!(extract_query_param(q, "empty").as_deref(), Some(""));
         assert_eq!(extract_query_param(q, "missing"), None);
+    }
+
+    #[test]
+    fn test_validate_character_name_rejects_dot_segments() {
+        assert!(validate_character_name("").is_err());
+        assert!(validate_character_name(".").is_err());
+        assert!(validate_character_name("..").is_err());
+        assert_eq!(
+            validate_character_name("  MyChar_01  ").as_deref(),
+            Ok("MyChar_01")
+        );
     }
 
     #[test]
