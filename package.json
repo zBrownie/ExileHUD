@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "tsc && vite build",
     "lint": "eslint src",
-    "test": "tsc -p tsconfig.test.json && node -e \"require('fs').writeFileSync('.test-dist/package.json', JSON.stringify({type:'commonjs'}))\" && node --test tests",
+    "test": "tsc -p tsconfig.test.json && node -e \"require('fs').writeFileSync('.test-dist/package.json', JSON.stringify({type:'commonjs'}))\" && node --test tests/*.test.mjs",
     "test:e2e": "playwright test",
     "test:e2e:tauri": "wdio run e2e/tauri/wdio.conf.mjs",
     "preview": "vite preview",
