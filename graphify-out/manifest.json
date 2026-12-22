@@ -6,9 +6,9 @@
     "semantic_hash": ""
   },
   "package.json": {
-    "mtime": 1797961019.312635,
-    "seen": 1797961029.1267722,
-    "ast_hash": "d2435500a3e2d8212e68102f6aee75bd",
+    "mtime": 1797963805.1155274,
+    "seen": 1797963943.3529005,
+    "ast_hash": "9550d40e7de01af88a203561cc4c80f4",
     "semantic_hash": ""
   },
   "src-tauri/Cargo.toml": {
@@ -288,9 +288,9 @@
     "semantic_hash": ""
   },
   ".github/workflows/release.yml": {
-    "mtime": 1797961687.7695262,
-    "seen": 1797962182.4946318,
-    "ast_hash": "7fdad726f56070a8d553d82112a04455",
+    "mtime": 1797962448.6746657,
+    "seen": 1797963653.6315427,
+    "ast_hash": "ad34cb7cb51cabc3076004936f288974",
     "semantic_hash": ""
   },
   "src-tauri/src/secure_store.rs": {
@@ -20784,9 +20784,9 @@
     "semantic_hash": ""
   },
   "eslint.config.js": {
-    "mtime": 1797944978.8023183,
-    "seen": 1797945126.0889769,
-    "ast_hash": "955b9adf2fac040e96a9c9a31454ba69",
+    "mtime": 1797962782.4465222,
+    "seen": 1797963653.6319895,
+    "ast_hash": "24cca6a8f3805fed6ba4fdd233ae7293",
     "semantic_hash": ""
   },
   "src-tauri/src/builds_browser.rs": {
@@ -20952,21 +20952,63 @@
     "semantic_hash": ""
   },
   ".releaserc.json": {
-    "mtime": 1797960993.1000116,
-    "seen": 1797961029.1261396,
-    "ast_hash": "b02c3f34b4e17e96a1a9c03adbf2cd8a",
+    "mtime": 1797962444.1108425,
+    "seen": 1797963653.6315477,
+    "ast_hash": "5186c43bc00bbc19df55f17f936f1fda",
     "semantic_hash": ""
   },
   "scripts/sync-version.mjs": {
-    "mtime": 1797960993.071116,
-    "seen": 1797961029.1282988,
-    "ast_hash": "2b756c9c72062b3c7f654217bf6bd5c5",
+    "mtime": 1797962444.088524,
+    "seen": 1797963653.6342568,
+    "ast_hash": "ffa23ce335511c8101eeb2e895c0e3e2",
+    "semantic_hash": ""
+  },
+  ".github/workflows/audit.yml": {
+    "mtime": 1797962444.1903203,
+    "seen": 1797963653.631535,
+    "ast_hash": "bc33a1265587b33b4dd21c0451cc7721",
+    "semantic_hash": ""
+  },
+  "e2e/web/core-flows.spec.ts": {
+    "mtime": 1797963600.358642,
+    "seen": 1797963653.6319828,
+    "ast_hash": "8e91600a88863bcb0128f979fc34f861",
+    "semantic_hash": ""
+  },
+  "e2e/web/fixtures/tauriMock.ts": {
+    "mtime": 1797962796.8556612,
+    "seen": 1797963653.6319861,
+    "ast_hash": "3d20d8de2409847c99e925796b6c4917",
+    "semantic_hash": ""
+  },
+  "playwright.config.ts": {
+    "mtime": 1797963600.3301198,
+    "seen": 1797963653.6319947,
+    "ast_hash": "8d71948aa5e08f13e6aae23a9c7c9e74",
+    "semantic_hash": ""
+  },
+  ".github/workflows/e2e.yml": {
+    "mtime": 1797963811.4950676,
+    "seen": 1797963943.3510323,
+    "ast_hash": "9339facf0490269ec77d4d3adf56b1c3",
+    "semantic_hash": ""
+  },
+  "e2e/tauri/specs/native.e2e.mjs": {
+    "mtime": 1797963914.5684676,
+    "seen": 1797963943.3519435,
+    "ast_hash": "aebddf1efc801279605e66d4cf31d8a2",
+    "semantic_hash": ""
+  },
+  "e2e/tauri/wdio.conf.mjs": {
+    "mtime": 1797963805.195426,
+    "seen": 1797963943.3519464,
+    "ast_hash": "d7a23478b1526258215f40a161d561d5",
     "semantic_hash": ""
   },
   "pnpm-lock.yaml": {
-    "mtime": 1797960984.2845964,
-    "seen": 1797961030.0130227,
-    "ast_hash": "8af7f10736245115331694b2355e50ae",
+    "mtime": 1797963773.8763957,
+    "seen": 1797963944.2017941,
+    "ast_hash": "4bac8317add968e1ef4dd860c73237a5",
     "semantic_hash": ""
   }
 }

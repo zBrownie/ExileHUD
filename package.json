@@ -8,6 +8,8 @@
     "build": "tsc && vite build",
     "lint": "eslint src",
     "test": "tsc -p tsconfig.test.json && node -e \"require('fs').writeFileSync('.test-dist/package.json', JSON.stringify({type:'commonjs'}))\" && node --test tests",
+    "test:e2e": "playwright test",
+    "test:e2e:tauri": "wdio run e2e/tauri/wdio.conf.mjs",
     "preview": "vite preview",
     "tauri": "tauri"
   },
@@ -29,6 +31,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.66.1",
     "@semantic-release/changelog": "^8.0.0",
     "@semantic-release/exec": "^8.0.1",
     "@semantic-release/git": "^12.0.0",
@@ -38,6 +41,10 @@
     "@types/react": "^19.1.8",
     "@types/react-dom": "^19.1.6",
     "@vitejs/plugin-react": "^6.0.2",
+    "@wdio/cli": "^10.2.0",
+    "@wdio/local-runner": "^10.2.0",
+    "@wdio/mocha-framework": "^10.2.0",
+    "@wdio/spec-reporter": "^10.2.0",
     "eslint": "^10.17.0",
     "eslint-plugin-react-hooks": "^7.1.1",
     "linkedom": "^0.18.15",
