@@ -7,12 +7,16 @@ export interface GemSupportMods {
   moreCastSpeedPct?: number;
   moreCritChancePct?: number;
   increasedCritChancePct?: number;
+  moreCritDamagePct?: number;
   penetrationPct?: number;
 }
 
 export interface GemLevelEntry {
   min?: number;
   max?: number;
+  dotPerSec?: number;
+  damageEffectivenessPct?: number;
+  attackSpeedPct?: number;
   damageType?: 'physical' | 'fire' | 'cold' | 'lightning' | 'chaos';
   supportMods?: GemSupportMods;
 }
@@ -24,6 +28,9 @@ export interface GemCatalogEntry {
   tags: string[];
   castTimeMs?: number;
   baseCritPct?: number;
+  damageEffectivenessPct?: number;
+  attackSpeedPct?: number;
+  skillModeHint?: 'spell' | 'attack' | 'dot' | 'minion' | 'utility';
   isDotOnly?: boolean;
   levels?: Record<string, GemLevelEntry>;
   supportMods?: GemSupportMods;
@@ -133,22 +140,48 @@ export function isDotOnlySkill(
 
 const FALLBACK_SUPPORT_MODS: Record<string, GemSupportMods> = {
   brutality: { moreDamagePct: 25 },
+  'brutality ii': { moreDamagePct: 30 },
+  'pure brutality': { moreDamagePct: 35 },
   'concentrated effect': { moreDamagePct: 30 },
+  'concentrated area': { moreDamagePct: 30 },
   heft: { moreDamagePct: 15 },
   'martial tempo': { moreAttackSpeedPct: 25 },
+  'rapid attacks': { moreAttackSpeedPct: 20 },
+  'rapid attacks ii': { moreAttackSpeedPct: 25 },
+  'frantic rapid attacks': { moreAttackSpeedPct: 35, moreDamagePct: -15 },
   'arcane tempo': { moreCastSpeedPct: 25 },
+  'rapid casting': { moreCastSpeedPct: 20 },
+  'rapid casting ii': { moreCastSpeedPct: 25 },
   scattershot: { moreDamagePct: -20, moreAttackSpeedPct: -20 },
+  multishot: { moreDamagePct: -20, moreAttackSpeedPct: -20 },
+  'multishot ii': { moreDamagePct: -15, moreAttackSpeedPct: -15 },
   'primal armament': { moreDamagePct: 25 },
   'controlled destruction': { cannotCrit: true, moreDamagePct: 30 },
+  'considered casting': { moreDamagePct: 35, moreCastSpeedPct: -15 },
   'elemental focus': { moreDamagePct: 25 },
   'close combat': { moreDamagePct: 20 },
+  'close combat ii': { moreDamagePct: 25 },
   'melee physical damage': { moreDamagePct: 35 },
+  'heavy swing': { moreDamagePct: 35, moreAttackSpeedPct: -10 },
+  'heavy projectiles': { moreDamagePct: 25 },
+  'heavy projectiles ii': { moreDamagePct: 30 },
   hourglass: { moreDamagePct: 40 },
   ambush: { moreCritChancePct: 100 },
-  supercritical: { moreDamagePct: -20 },
+  supercritical: { moreCritChancePct: -20, moreCritDamagePct: 50 },
   'pinpoint critical': { moreCritChancePct: 50 },
+  'inevitable critical': { moreCritChancePct: 40 },
+  'elemental penetration': { penetrationPct: 15 },
+  'fire penetration': { penetrationPct: 20 },
+  'fire penetration ii': { penetrationPct: 25 },
+  'cold penetration': { penetrationPct: 20 },
+  'lightning penetration': { penetrationPct: 20 },
+  'spell echo': { moreCastSpeedPct: -30, moreDamagePct: 30 },
+  'fist of war': { moreDamagePct: 35 },
+  deliberation: { moreDamagePct: 25, moreCastSpeedPct: -10 },
+  execute: { moreDamagePct: 25 },
   chain: { moreDamagePct: -30 },
   fork: { moreDamagePct: -20 },
+  pierce: { moreDamagePct: -10 },
 };
 
 /**
@@ -159,12 +192,15 @@ export function resolveFallbackSupportMods(
   name: string,
   skillId?: string
 ): GemSupportMods | undefined {
-  const normalized = name
+  const exact = name
     .trim()
-    .replace(/\s+(I|II|III|IV|V)$/i, '')
     .replace(/\s+Support$/i, '')
     .trim()
     .toLowerCase();
+  if (exact && FALLBACK_SUPPORT_MODS[exact]) {
+    return FALLBACK_SUPPORT_MODS[exact];
+  }
+  const normalized = exact.replace(/\s+(I|II|III|IV|V)$/i, '').trim();
   if (normalized && FALLBACK_SUPPORT_MODS[normalized]) {
     return FALLBACK_SUPPORT_MODS[normalized];
   }

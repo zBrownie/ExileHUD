@@ -5,7 +5,7 @@ import { buildEffectiveEquipmentSnapshot } from '../lib/itemSets';
 import { summarizeTreeStats } from '../lib/skillTree';
 import { estimateEvadeChanceFrac, estimatePhysMitigationFrac } from '../lib/statCalculator';
 import { useBuildStats, useBuildStore } from '../stores/useBuildStore';
-import { EQUIP_SLOTS, EquipSlot } from '../types/poe';
+import { EQUIP_SLOTS, EnemyBossTier, EquipSlot } from '../types/poe';
 import { ItemIcon } from './ItemIcon';
 import { SkillsTab } from './character/SkillsTab';
 
@@ -32,6 +32,7 @@ export function ClassCrestSvg({ className }: { className: string }) {
   else if (lower.includes('ranger') || lower.includes('huntress')) accent = '#62b878';
   else if (lower.includes('monk')) accent = '#d4b56a';
   else if (lower.includes('mercenary')) accent = '#c98a52';
+  else if (lower.includes('druid')) accent = '#7ec472';
 
   return (
     <svg viewBox="0 0 64 64" className="cs-portrait-svg" aria-hidden="true">
@@ -82,6 +83,7 @@ export function CharacterStatsContent({
   const testOverrides = useBuildStore((s) => s.testOverrides);
   const skillTreeData = useBuildStore((s) => s.skillTreeData);
   const ensureSkillTreeLoaded = useBuildStore((s) => s.ensureSkillTreeLoaded);
+  const updateBuildConfig = useBuildStore((s) => s.updateBuildConfig);
   const { baseStats, previewStats: stats } = useBuildStats();
 
   useEffect(() => {
@@ -108,8 +110,15 @@ export function CharacterStatsContent({
     }
 
     const level = Math.max(1, build.level || 1);
-    const physDrPct = Math.round(estimatePhysMitigationFrac(stats.armour, level) * 100);
-    const evadePct = Math.round(estimateEvadeChanceFrac(stats.evasion, level) * 100);
+    const enemyLevel = build.config?.enemyLevel ?? (
+      build.config?.enemyIsBoss === 'Pinnacle' || build.config?.enemyIsBoss === 'Uber'
+        ? Math.max(82, level)
+        : level
+    );
+    const physDrPct = Math.round(
+      estimatePhysMitigationFrac(stats.armour, enemyLevel, build.config?.enemyIsBoss) * 100
+    );
+    const evadePct = Math.round(estimateEvadeChanceFrac(stats.evasion, enemyLevel) * 100);
     const cappedBlock = Math.min(50, Math.round(blockChance));
 
     return {
@@ -519,6 +528,77 @@ export function CharacterStatsContent({
                     {stats.accuracy}
                     {renderStatDelta(stats.accuracy, baseStats.accuracy)}
                   </span>
+                </div>
+              </div>
+
+              <div className="cs-detail-group">
+                <h3>{t('characterSheet.configSection')}</h3>
+                <div className="cs-detail-row">
+                  <label className="cs-detail-lbl" htmlFor="cs-enemy-tier">
+                    {t('characterSheet.enemyTier')}
+                  </label>
+                  <select
+                    id="cs-enemy-tier"
+                    className="cs-config-select"
+                    value={build.config?.enemyIsBoss ?? 'None'}
+                    onChange={(e) =>
+                      updateBuildConfig({ enemyIsBoss: e.target.value as EnemyBossTier })
+                    }
+                  >
+                    <option value="None">{t('characterSheet.enemyNone')}</option>
+                    <option value="Boss">{t('characterSheet.enemyBoss')}</option>
+                    <option value="Pinnacle">{t('characterSheet.enemyPinnacle')}</option>
+                    <option value="Uber">{t('characterSheet.enemyUber')}</option>
+                  </select>
+                </div>
+                <div className="cs-detail-row">
+                  <label className="cs-detail-lbl" htmlFor="cs-res-penalty">
+                    {t('characterSheet.resPenalty')}
+                  </label>
+                  <select
+                    id="cs-res-penalty"
+                    className="cs-config-select"
+                    value={build.config?.resistancePenalty ?? 0}
+                    onChange={(e) =>
+                      updateBuildConfig({ resistancePenalty: Number(e.target.value) })
+                    }
+                  >
+                    <option value={0}>0%</option>
+                    <option value={-10}>-10% (Act 2)</option>
+                    <option value={-20}>-20% (Act 3)</option>
+                    <option value={-30}>-30% (Act 4)</option>
+                    <option value={-40}>-40% (Act 5)</option>
+                    <option value={-50}>-50% (Act 6)</option>
+                    <option value={-60}>-60% (Endgame)</option>
+                  </select>
+                </div>
+                <div className="cs-config-toggles">
+                  <label className="cs-config-check">
+                    <input
+                      type="checkbox"
+                      checked={Boolean(build.config?.buffOnslaught)}
+                      onChange={(e) => updateBuildConfig({ buffOnslaught: e.target.checked })}
+                    />
+                    <span>{t('characterSheet.buffOnslaught')}</span>
+                  </label>
+                  <label className="cs-config-check">
+                    <input
+                      type="checkbox"
+                      checked={Boolean(build.config?.buffArcaneSurge)}
+                      onChange={(e) => updateBuildConfig({ buffArcaneSurge: e.target.checked })}
+                    />
+                    <span>{t('characterSheet.buffArcaneSurge')}</span>
+                  </label>
+                  <label className="cs-config-check">
+                    <input
+                      type="checkbox"
+                      checked={Boolean(build.config?.conditionEnemyShocked)}
+                      onChange={(e) =>
+                        updateBuildConfig({ conditionEnemyShocked: e.target.checked })
+                      }
+                    />
+                    <span>{t('characterSheet.enemyShocked')}</span>
+                  </label>
                 </div>
               </div>
             </section>

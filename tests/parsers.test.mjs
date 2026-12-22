@@ -22,7 +22,12 @@ const {
   searchTreeNodes,
   resolveNodeForClass,
 } = require('../.test-dist/lib/skillTree.js');
-const { calculateBuildStats, computeStatDeltas } = require('../.test-dist/lib/statCalculator.js');
+const {
+  calculateBuildStats,
+  computeStatDeltas,
+  estimateEvadeChanceFrac,
+  estimatePhysMitigationFrac,
+} = require('../.test-dist/lib/statCalculator.js');
 const { calculateSkillDamage } = require('../.test-dist/lib/skillDamageCalculator.js');
 const { resolveFallbackSupportMods } = require('../.test-dist/lib/gemCatalog.js');
 const { resolveItemIconUrl } = require('../.test-dist/lib/itemIcons.js');
@@ -1007,5 +1012,343 @@ test('calculateSkillDamage handles minion-only, dot-only, and fallback support g
   );
   assert.equal(unearthRes?.mode, 'spell');
   assert.equal(unearthRes?.moreMultiplier, 1.25);
-  assert.ok((unearthRes?.totalDps ?? 0) > 20);
+  assert.ok((unearthRes?.totalDps ?? 0) > 19 && (unearthRes?.totalDps ?? 0) < 20.5);
+});
+
+test('resolveClassAndAscendancy maps ascendancies to base classes and includes Druid', () => {
+  const {
+    POE2_CLASS_ASCENDANCIES,
+    resolveClassAndAscendancy,
+  } = require('../.test-dist/types/poe.js');
+
+  assert.ok(POE2_CLASS_ASCENDANCIES.Druid.includes('Oracle'));
+  assert.ok(POE2_CLASS_ASCENDANCIES.Druid.includes('Shaman'));
+  assert.ok(POE2_CLASS_ASCENDANCIES.Witch.includes('Abyssal Lich'));
+  assert.ok(POE2_CLASS_ASCENDANCIES.Sorceress.includes('Disciple of Varashta'));
+
+  assert.deepEqual(resolveClassAndAscendancy('Stormweaver'), {
+    className: 'Sorceress',
+    ascendancy: 'Stormweaver',
+  });
+  assert.deepEqual(resolveClassAndAscendancy('Oracle'), {
+    className: 'Druid',
+    ascendancy: 'Oracle',
+  });
+  assert.deepEqual(resolveClassAndAscendancy('Mercenary'), {
+    className: 'Mercenary',
+    ascendancy: 'None',
+  });
+});
+
+test('calculateSkillDamage does not apply artificial levelFactor and poe2-gems.json has clean Fire tags', () => {
+  const fs = require('node:fs');
+  const catalog = JSON.parse(fs.readFileSync('public/data/poe2-gems.json', 'utf8'));
+
+  assert.ok(!catalog.gems['Ice Nova'].tags.includes('Fire'));
+  assert.ok(!catalog.gems['Essence Drain'].tags.includes('Fire'));
+  assert.ok(catalog.gems['Fireball'].tags.includes('Fire'));
+
+  const stats = calculateBuildStats({
+    name: 'Test',
+    className: 'Sorceress',
+    ascendancy: 'None',
+    level: 90,
+    source: 'sample',
+    baseLife: 40,
+    baseMana: 34,
+    baseSpirit: 100,
+    equipment: {},
+  });
+
+  const res = calculateSkillDamage(
+    {
+      id: 'g-icenova',
+      slotIndex: 1,
+      isMainSkill: true,
+      enabled: true,
+      activeGem: { name: 'Ice Nova', level: 1, isSupport: false, enabled: true, socketIndex: 0 },
+      supports: [],
+    },
+    { level: 90, equipment: {} },
+    stats,
+    {},
+    catalog
+  );
+
+  // Ice Nova lv1: min 6, max 8 -> baseHit = 7 (no artificial +0.2%/level bonus)
+  assert.equal(res?.baseHit, 7);
+});
+
+test('Phase 2: spell baseCritPct, attack damageEffectiveness/attackSpeed, utility mode, and tiered supports', () => {
+  const fs = require('node:fs');
+  const catalog = JSON.parse(fs.readFileSync('public/data/poe2-gems.json', 'utf8'));
+
+  assert.equal(catalog.gems.Spark.baseCritPct, 9);
+  assert.equal(catalog.gems.Bonestorm.baseCritPct, 15);
+  assert.equal(catalog.gems.Comet.baseCritPct, 13);
+
+  assert.deepEqual(resolveFallbackSupportMods('Rapid Attacks II'), { moreAttackSpeedPct: 25 });
+  assert.deepEqual(resolveFallbackSupportMods('Pure Brutality'), { moreDamagePct: 35 });
+
+  const weapon = parsePoe2Item(
+    `Item Class: Two Hand Maces
+Rarity: Rare
+Test Maul
+Temple Maul
+--------
+Physical Damage: 80-120
+Critical Hit Chance: 5.00%
+Attacks per Second: 1.20
+--------
+Item Level: 70`,
+    'Weapon 1'
+  );
+
+  const build = {
+    name: 'WarTest',
+    className: 'Warrior',
+    ascendancy: 'Titan',
+    level: 70,
+    source: 'sample',
+    baseLife: 868,
+    baseMana: 310,
+    baseSpirit: 100,
+    equipment: { 'Weapon 1': weapon },
+  };
+  const stats = calculateBuildStats(build);
+
+  const slamDmg = calculateSkillDamage(
+    {
+      id: 'g-slam',
+      slotIndex: 1,
+      isMainSkill: true,
+      enabled: true,
+      activeGem: { name: 'Rolling Slam', level: 15, isSupport: false, enabled: true, socketIndex: 0 },
+      supports: [{ name: 'Supercritical', level: 15, isSupport: true, enabled: true, socketIndex: 0 }],
+    },
+    build,
+    stats,
+    build.equipment,
+    catalog
+  );
+
+  // Weapon avg = 100; Rolling Slam 140% damageEffectiveness -> baseHit = 140
+  assert.equal(slamDmg?.mode, 'attack');
+  assert.equal(slamDmg?.baseHit, 140);
+  // Weapon APS 1.2 * 75% attackSpeedPct = 0.9
+  assert.equal(slamDmg?.hitsPerSecond, 0.9);
+  // Supercritical: -20% more crit chance (5% * 0.8 = 4%), +50% crit damage bonus (250%)
+  assert.equal(slamDmg?.critChancePct, 4);
+  assert.equal(slamDmg?.critMultiplierPct, 250);
+
+  const curseDmg = calculateSkillDamage(
+    {
+      id: 'g-curse',
+      slotIndex: 2,
+      isMainSkill: false,
+      enabled: true,
+      activeGem: { name: 'Temporal Chains', level: 15, isSupport: false, enabled: true, socketIndex: 0 },
+      supports: [],
+    },
+    build,
+    stats,
+    build.equipment,
+    catalog
+  );
+  assert.equal(curseDmg?.mode, 'utility');
+  assert.equal(curseDmg?.totalDps, 0);
+  assert.equal(curseDmg?.hasBaseData, false);
+});
+
+test('Phase 3: +gem levels, Gain as Extra, Quiver/Dual Wield, DoT, and Minion/Totem stats', () => {
+  const fs = require('node:fs');
+  const catalog = JSON.parse(fs.readFileSync('public/data/poe2-gems.json', 'utf8'));
+
+  const wand = parsePoe2Item(
+    `Item Class: Wands
+Rarity: Rare
+Storm Wand
+Attuned Wand
+--------
+Item Level: 75
+--------
++2 to Level of all Spell Skills
++1 to Level of all Lightning Skills
+Gain 20% of Damage as Extra Cold Damage`,
+    'Weapon 1'
+  );
+
+  const spellBuild = {
+    name: 'SorcTest',
+    className: 'Sorceress',
+    ascendancy: 'Stormweaver',
+    level: 80,
+    source: 'sample',
+    baseLife: 988,
+    baseMana: 350,
+    baseSpirit: 100,
+    equipment: { 'Weapon 1': wand },
+  };
+  const spellStats = calculateBuildStats(spellBuild);
+  assert.equal(spellStats.gemLevelBonusSpell, 2);
+  assert.equal(spellStats.gemLevelBonusLightning, 1);
+  assert.equal(spellStats.gainAsExtraColdPct, 20);
+
+  const arcDmg = calculateSkillDamage(
+    {
+      id: 'g-arc',
+      slotIndex: 1,
+      isMainSkill: true,
+      enabled: true,
+      activeGem: { name: 'Arc', level: 20, isSupport: false, enabled: true, socketIndex: 0 },
+      supports: [],
+    },
+    spellBuild,
+    spellStats,
+    spellBuild.equipment,
+    catalog
+  );
+  // Base 20 + 2 (Spell) + 1 (Lightning) = 23
+  assert.equal(arcDmg?.gemLevelUsed, 23);
+  // Arc lv23: min 45, max 859 -> avg 452 * 1.2 (20% extra) = 542.4
+  assert.equal(arcDmg?.baseHit, 542.4);
+
+  const bow = parsePoe2Item(
+    `Item Class: Bows
+Rarity: Rare
+Wind Bow
+Shortbow
+--------
+Physical Damage: 50-100
+Critical Hit Chance: 5.00%
+Attacks per Second: 1.50
+--------
+Item Level: 60`,
+    'Weapon 1'
+  );
+  const quiver = parsePoe2Item(
+    `Item Class: Quivers
+Rarity: Rare
+Storm Quiver
+Visceral Quiver
+--------
+Item Level: 60
+--------
+Adds 10 to 20 Lightning Damage to Attacks
+20% increased Attack Speed`,
+    'Weapon 2'
+  );
+  const rangerBuild = {
+    name: 'RangerTest',
+    className: 'Ranger',
+    ascendancy: 'Deadeye',
+    level: 60,
+    source: 'sample',
+    baseLife: 748,
+    baseMana: 270,
+    baseSpirit: 100,
+    equipment: { 'Weapon 1': bow, 'Weapon 2': quiver },
+  };
+  const rangerStats = calculateBuildStats(rangerBuild);
+  assert.equal(rangerStats.addedAttackFlatDamage, 15);
+  assert.equal(rangerStats.attackSpeedPct, 20);
+
+  const laDmg = calculateSkillDamage(
+    {
+      id: 'g-la',
+      slotIndex: 1,
+      isMainSkill: true,
+      enabled: true,
+      activeGem: { name: 'Lightning Arrow', level: 15, isSupport: false, enabled: true, socketIndex: 0 },
+      supports: [],
+    },
+    rangerBuild,
+    rangerStats,
+    rangerBuild.equipment,
+    catalog
+  );
+  // (75 + 15) * 1.25 (Lightning Arrow 125%) = 112.5
+  assert.equal(laDmg?.baseHit, 112.5);
+  assert.equal(laDmg?.hitsPerSecond, 1.8);
+});
+
+test('PoB2 Config XML parsing, buffs, custom mods, and enemy mitigation/shock scaling', () => {
+  const xmlWithConfig = `<PathOfBuilding>
+    <Build level="82" className="Sorceress" ascendClassName="Stormweaver" mainSocketGroup="1"/>
+    <Tree activeSpec="1"><Spec nodes="1"/></Tree>
+    <Skills activeSkillSet="1">
+      <SkillSet id="1">
+        <Skill enabled="true" mainActiveSkill="1">
+          <Gem nameSpec="Spark" skillId="Spark" level="20" quality="0" enabled="true"/>
+        </Skill>
+      </SkillSet>
+    </Skills>
+    <Items activeItemSet="1"><ItemSet id="1"/></Items>
+    <Config activeConfigSet="1">
+      <ConfigSet id="1" title="Default">
+        <Input name="enemyIsBoss" string="Pinnacle"/>
+        <Input name="resistancePenalty" number="-60"/>
+        <Input name="buffOnslaught" boolean="true"/>
+        <Input name="buffArcaneSurge" boolean="true"/>
+        <Input name="tailwindStacks" number="5"/>
+        <Input name="conditionEnemyShocked" boolean="true"/>
+        <Input name="conditionShockEffect" number="20"/>
+        <Input name="enemyLightningExposure" boolean="true"/>
+        <CustomModifierBlock title="Default" enabled="true">
+          +30% to Fire Resistance
+          +15% to Lightning Resistance
+        </CustomModifierBlock>
+      </ConfigSet>
+    </Config>
+  </PathOfBuilding>`;
+
+  const parsed = parsePob2Xml(xmlWithConfig);
+  assert.equal(parsed.config?.enemyIsBoss, 'Pinnacle');
+  assert.equal(parsed.config?.resistancePenalty, -60);
+  assert.equal(parsed.config?.buffOnslaught, true);
+  assert.equal(parsed.config?.buffArcaneSurge, true);
+  assert.equal(parsed.config?.tailwindStacks, 5);
+  assert.equal(parsed.config?.conditionEnemyShocked, true);
+  assert.equal(parsed.config?.enemyLightningExposure, true);
+  assert.equal(parsed.config?.customMods?.length, 2);
+
+  const stats = calculateBuildStats(parsed);
+  // -60 penalty + 30 custom Fire Res = -30; -60 + 15 custom Lightning Res = -45
+  assert.equal(stats.fireRes, -30);
+  assert.equal(stats.lightningRes, -45);
+  assert.equal(stats.coldRes, -60);
+  // Onslaught (+20% atk/cast) + Arcane Surge (+15% cast) + 5 Tailwind (+10% atk/cast)
+  assert.equal(stats.attackSpeedPct, 30);
+  assert.equal(stats.castSpeedPct, 45);
+
+  // PoE 2 Armour DR (up to 90%) & Evasion (up to 95%)
+  assert.ok(estimatePhysMitigationFrac(50000, 82, 'None') > 0.75);
+  assert.ok(estimatePhysMitigationFrac(500000, 82, 'None') <= 0.9);
+  assert.ok(estimateEvadeChanceFrac(500000, 82) > 0.75);
+  assert.ok(estimateEvadeChanceFrac(500000, 82) <= 0.95);
+
+  // Pinnacle boss has 50% base ele res; boss exposure is halved (10%), leaving 40% res -> 0.60x
+  // With 20% Shock -> 0.60 * 1.20 = 0.72x enemy mitigation multiplier
+  const sparkCatalog = {
+    version: '1.0',
+    gems: {
+      Spark: {
+        name: 'Spark',
+        isSupport: false,
+        tags: ['Spell', 'Lightning', 'Projectile'],
+        castTimeMs: 700,
+        levels: {
+          '20': { min: 100, max: 100, damageType: 'lightning' },
+        },
+      },
+    },
+  };
+  const sparkDmg = calculateSkillDamage(
+    parsed.skills[0],
+    parsed,
+    stats,
+    parsed.equipment,
+    sparkCatalog
+  );
+  assert.equal(sparkDmg?.enemyMitigationMult, 0.72);
 });

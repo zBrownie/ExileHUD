@@ -1,10 +1,17 @@
 import {
   AggregatedStats,
   CharacterBuild,
+  EnemyBossTier,
   EquipSlot,
   ParsedItem,
   StatDelta,
 } from '../types/poe';
+import {
+  POE2_CONSTANTS,
+  getMonsterAccuracy,
+  getMonsterDamage,
+  resolveEnemyPreset,
+} from './poe2Constants';
 import {
   SkillTreeData,
   findClassIndex,
@@ -40,12 +47,28 @@ const STAT_LABELS: Record<keyof AggregatedStats, { label: string; unit?: string 
   increasedProjectileDamage: { label: 'Projectile Damage', unit: '%' },
   increasedAreaDamage: { label: 'Area Damage', unit: '%' },
   increasedMeleeDamage: { label: 'Melee Damage', unit: '%' },
+  increasedDotDamage: { label: 'Damage over Time', unit: '%' },
+  increasedMinionDamage: { label: 'Minion Damage', unit: '%' },
+  increasedTotemDamage: { label: 'Totem Damage', unit: '%' },
   attackSpeedPct: { label: 'Attack Speed', unit: '%' },
   castSpeedPct: { label: 'Cast Speed', unit: '%' },
   critChancePct: { label: 'Crit Chance', unit: '%' },
   critDamageBonusPct: { label: 'Crit Damage Bonus', unit: '%' },
   addedAttackFlatDamage: { label: 'Added Attack Damage' },
   addedSpellFlatDamage: { label: 'Added Spell Damage' },
+  gainAsExtraFirePct: { label: 'Gain as Extra Fire', unit: '%' },
+  gainAsExtraColdPct: { label: 'Gain as Extra Cold', unit: '%' },
+  gainAsExtraLightningPct: { label: 'Gain as Extra Lightning', unit: '%' },
+  gainAsExtraChaosPct: { label: 'Gain as Extra Chaos', unit: '%' },
+  gemLevelBonusAll: { label: 'All Skill Gem Levels' },
+  gemLevelBonusSpell: { label: 'Spell Skill Levels' },
+  gemLevelBonusAttack: { label: 'Attack Skill Levels' },
+  gemLevelBonusFire: { label: 'Fire Skill Levels' },
+  gemLevelBonusCold: { label: 'Cold Skill Levels' },
+  gemLevelBonusLightning: { label: 'Lightning Skill Levels' },
+  gemLevelBonusChaos: { label: 'Chaos Skill Levels' },
+  gemLevelBonusPhysical: { label: 'Physical Skill Levels' },
+  gemLevelBonusMinion: { label: 'Minion Skill Levels' },
   weaponDps: { label: 'Weapon DPS' },
   physDps: { label: 'Physical DPS' },
   elemDps: { label: 'Elemental DPS' },
@@ -78,16 +101,100 @@ function createEmptyStats(): AggregatedStats {
     increasedProjectileDamage: 0,
     increasedAreaDamage: 0,
     increasedMeleeDamage: 0,
+    increasedDotDamage: 0,
+    increasedMinionDamage: 0,
+    increasedTotemDamage: 0,
     attackSpeedPct: 0,
     castSpeedPct: 0,
     critChancePct: 0,
     critDamageBonusPct: 0,
     addedAttackFlatDamage: 0,
     addedSpellFlatDamage: 0,
+    gainAsExtraFirePct: 0,
+    gainAsExtraColdPct: 0,
+    gainAsExtraLightningPct: 0,
+    gainAsExtraChaosPct: 0,
+    gemLevelBonusAll: 0,
+    gemLevelBonusSpell: 0,
+    gemLevelBonusAttack: 0,
+    gemLevelBonusFire: 0,
+    gemLevelBonusCold: 0,
+    gemLevelBonusLightning: 0,
+    gemLevelBonusChaos: 0,
+    gemLevelBonusPhysical: 0,
+    gemLevelBonusMinion: 0,
     weaponDps: 0,
     physDps: 0,
     elemDps: 0,
   };
+}
+
+/**
+ * Parses PoE 2 "+X to Level of ... Skills", "Gain X% of Damage as Extra ...",
+ * and DoT / Minion / Totem damage modifiers shared between items and passives.
+ */
+function extractExtendedDamageMods(lower: string, val: number, stats: AggregatedStats): boolean {
+  if (/to level of all (?:skill gems|skills)\b/i.test(lower)) {
+    stats.gemLevelBonusAll += val;
+    return true;
+  }
+  if (/to level of all spell skills\b/i.test(lower)) {
+    stats.gemLevelBonusSpell += val;
+    return true;
+  }
+  if (/to level of all attack skills\b/i.test(lower)) {
+    stats.gemLevelBonusAttack += val;
+    return true;
+  }
+  if (/to level of all fire skills\b/i.test(lower)) {
+    stats.gemLevelBonusFire += val;
+    return true;
+  }
+  if (/to level of all cold skills\b/i.test(lower)) {
+    stats.gemLevelBonusCold += val;
+    return true;
+  }
+  if (/to level of all lightning skills\b/i.test(lower)) {
+    stats.gemLevelBonusLightning += val;
+    return true;
+  }
+  if (/to level of all chaos skills\b/i.test(lower)) {
+    stats.gemLevelBonusChaos += val;
+    return true;
+  }
+  if (/to level of all physical skills\b/i.test(lower)) {
+    stats.gemLevelBonusPhysical += val;
+    return true;
+  }
+  if (/to level of all minion skills\b/i.test(lower)) {
+    stats.gemLevelBonusMinion += val;
+    return true;
+  }
+
+  const extraMatch = lower.match(/gain\s+\d+(?:\.\d+)?%\s+of\s+.*damage\s+as\s+extra\s+(fire|cold|lightning|chaos)\s+damage/i);
+  if (extraMatch) {
+    const elem = extraMatch[1].toLowerCase();
+    if (elem === 'fire') stats.gainAsExtraFirePct += val;
+    else if (elem === 'cold') stats.gainAsExtraColdPct += val;
+    else if (elem === 'lightning') stats.gainAsExtraLightningPct += val;
+    else if (elem === 'chaos') stats.gainAsExtraChaosPct += val;
+    return true;
+  }
+
+  if (/damage over time\b/i.test(lower) && /increased|reduced/i.test(lower)) {
+    stats.increasedDotDamage += /reduced/i.test(lower) ? -val : val;
+    return true;
+  }
+  if (/(?:minions? deal|increased minion) .*damage\b|\bincreased minion damage\b/i.test(lower)) {
+    stats.increasedMinionDamage += /reduced/i.test(lower) ? -val : val;
+    return true;
+  }
+  if (/\btotem damage\b/i.test(lower) && /increased|reduced/i.test(lower)) {
+    stats.increasedTotemDamage += /reduced/i.test(lower) ? -val : val;
+    return true;
+  }
+
+  return false;
 }
 
 function extractModNumbers(modText: string, stats: AggregatedStats, isWeapon = false): void {
@@ -95,6 +202,8 @@ function extractModNumbers(modText: string, stats: AggregatedStats, isWeapon = f
   if (!numMatch) return;
   const val = Number(numMatch[1]);
   const lower = modText.toLowerCase();
+
+  if (extractExtendedDamageMods(lower, val, stats)) return;
 
   if (/\+\d+ to maximum life/i.test(lower)) {
     stats.life += val;
@@ -238,7 +347,7 @@ function extractPassiveStatLine(
   incMods: IncreasedStatModifiers,
   grantedFlags?: GrantedAttributeFlags
 ): void {
-  if (!statLine || PASSIVE_IGNORE_RE.test(statLine)) return;
+  if (!statLine) return;
 
   const numMatch = statLine.match(/([+-]?\d+(?:\.\d+)?)/);
   if (!numMatch) return;
@@ -246,6 +355,14 @@ function extractPassiveStatLine(
   if (!Number.isFinite(val)) return;
 
   const lower = statLine.toLowerCase();
+  if (
+    !/\b(while|if you|recently|when on|on kill|per \d+|requirement)\b/i.test(lower) &&
+    extractExtendedDamageMods(lower, val, flatStats)
+  ) {
+    return;
+  }
+
+  if (PASSIVE_IGNORE_RE.test(statLine)) return;
   const isReduced = /\breduced\b/i.test(lower);
   const signedVal = isReduced ? -val : val;
 
@@ -419,6 +536,37 @@ export function calculateBuildStats(
     }
   }
 
+  // Apply BuildConfig buffs (Onslaught, Arcane Surge, Tailwind, Resistance Penalty) & Custom Mods
+  const cfg = build.config;
+  if (cfg) {
+    if (typeof cfg.resistancePenalty === 'number' && cfg.resistancePenalty !== 0) {
+      total.fireRes += cfg.resistancePenalty;
+      total.coldRes += cfg.resistancePenalty;
+      total.lightningRes += cfg.resistancePenalty;
+    }
+    if (cfg.buffOnslaught) {
+      total.attackSpeedPct += POE2_CONSTANTS.onslaughtSpeedPct;
+      total.castSpeedPct += POE2_CONSTANTS.onslaughtSpeedPct;
+    }
+    if (cfg.buffArcaneSurge) {
+      total.castSpeedPct += POE2_CONSTANTS.arcaneSurgeCastSpeedPct;
+    }
+    if (typeof cfg.tailwindStacks === 'number' && cfg.tailwindStacks > 0) {
+      const stacks = Math.min(POE2_CONSTANTS.tailwindMaxStacks, Math.max(0, Math.round(cfg.tailwindStacks)));
+      total.attackSpeedPct += stacks * POE2_CONSTANTS.tailwindSpeedPerStackPct;
+      total.castSpeedPct += stacks * POE2_CONSTANTS.tailwindSpeedPerStackPct;
+      incMods.evasionPct += stacks * POE2_CONSTANTS.tailwindEvasionPerStackPct;
+    }
+    if (Array.isArray(cfg.customMods)) {
+      for (const line of cfg.customMods) {
+        const trimmed = line.trim();
+        if (trimmed) {
+          extractPassiveStatLine(trimmed, total, incMods);
+        }
+      }
+    }
+  }
+
   // Apply % increased attribute modifiers before deriving Life / Accuracy / Mana bonuses
   total.strength = Math.round(total.strength * Math.max(0, 1 + incMods.strengthPct / 100));
   total.dexterity = Math.round(total.dexterity * Math.max(0, 1 + incMods.dexterityPct / 100));
@@ -443,32 +591,57 @@ export function calculateBuildStats(
   total.evasion = Math.round(total.evasion * Math.max(0, 1 + incMods.evasionPct / 100));
   total.accuracy = Math.round(total.accuracy * Math.max(0, 1 + incMods.accuracyPct / 100));
 
-  // Estimate EHP (Effective Hit Pool) combining Life + ES, level-scaled Armour mitigation,
-  // Evasion avoid chance, and average capped elemental resistance (75% cap).
+  // Estimate EHP (Effective Hit Pool) using PoB2's Armour, Evasion, and Resistance formulas
   const rawPool = total.life + total.energyShield;
-  const physMitigation = estimatePhysMitigationFrac(total.armour, level);
-  const evadeChance = estimateEvadeChanceFrac(total.evasion, level);
+  const enemyPreset = resolveEnemyPreset(cfg?.enemyIsBoss, level, cfg?.enemyLevel);
+  const physMitigation = estimatePhysMitigationFrac(
+    total.armour,
+    enemyPreset.level,
+    cfg?.enemyIsBoss
+  );
+  const evadeChance = estimateEvadeChanceFrac(total.evasion, enemyPreset.level);
+  const clampElemRes = (r: number) => Math.min(POE2_CONSTANTS.baseMaxAllResistPct, Math.max(-200, r));
   const avgElemRes =
-    (Math.min(75, total.fireRes) +
-      Math.min(75, total.coldRes) +
-      Math.min(75, total.lightningRes)) /
+    (clampElemRes(total.fireRes) +
+      clampElemRes(total.coldRes) +
+      clampElemRes(total.lightningRes)) /
     300;
-  const combinedMitigation = 1 - (1 - physMitigation * 0.5) * (1 - evadeChance * 0.5) * (1 - avgElemRes * 0.5);
-  total.ehp = Math.round(rawPool / Math.max(0.2, 1 - combinedMitigation));
+  const combinedMitigation =
+    1 - (1 - physMitigation * 0.5) * (1 - evadeChance * 0.5) * (1 - avgElemRes * 0.5);
+  total.ehp = Math.round(rawPool / Math.max(0.15, 1 - combinedMitigation));
 
   return total;
 }
 
-export function estimatePhysMitigationFrac(armour: number, level: number): number {
+/**
+ * PoE 2 Armour Physical Damage Reduction formula (PoB2 CalcDefence.lua):
+ * DR = Armour / (Armour + 10 * RawHit), capped at 90%.
+ */
+export function estimatePhysMitigationFrac(
+  armour: number,
+  level: number,
+  bossTier?: EnemyBossTier
+): number {
   if (armour <= 0) return 0;
-  const refHit = Math.max(20, Math.max(1, level) * 10);
-  return Math.min(0.75, armour / (armour + 10 * refHit));
+  const preset = resolveEnemyPreset(bossTier, level, level);
+  const rawHit = Math.max(10, getMonsterDamage(preset.level) * preset.damageMult);
+  return Math.min(
+    POE2_CONSTANTS.maxPhysDrPct / 100,
+    armour / (armour + POE2_CONSTANTS.armourRatio * rawHit)
+  );
 }
 
+/**
+ * PoE 2 Evade Chance formula (PoB2 CalcDefence.lua `monsterHitChance`):
+ * Evade = (0.95 * Evasion) / (Evasion + 4 * MonsterAccuracy), capped at 95%.
+ */
 export function estimateEvadeChanceFrac(evasion: number, level: number): number {
   if (evasion <= 0) return 0;
-  const refAccuracy = Math.max(80, Math.max(1, level) * 45);
-  return Math.min(0.75, evasion / (evasion + refAccuracy));
+  const monsterAcc = getMonsterAccuracy(level);
+  return Math.min(
+    POE2_CONSTANTS.maxEvadeChancePct / 100,
+    (0.95 * evasion) / (evasion + 4 * monsterAcc)
+  );
 }
 
 export function computeStatDeltas(

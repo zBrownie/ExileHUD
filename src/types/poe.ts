@@ -101,6 +101,28 @@ export interface SkillSummary {
   supports: string[];
 }
 
+export type EnemyBossTier = 'None' | 'Boss' | 'Pinnacle' | 'Uber';
+
+export interface BuildConfig {
+  /** Resistance penalty from campaign/endgame (0 to -60). Undefined/0 = raw unpenalized display. */
+  resistancePenalty?: number;
+  enemyIsBoss?: EnemyBossTier;
+  enemyLevel?: number;
+  enemyFireResist?: number;
+  enemyColdResist?: number;
+  enemyLightningResist?: number;
+  enemyChaosResist?: number;
+  buffOnslaught?: boolean;
+  buffArcaneSurge?: boolean;
+  tailwindStacks?: number;
+  conditionEnemyShocked?: boolean;
+  conditionShockEffect?: number;
+  enemyFireExposure?: boolean;
+  enemyColdExposure?: boolean;
+  enemyLightningExposure?: boolean;
+  customMods?: string[];
+}
+
 export interface CharacterBuild {
   name: string;
   className: string;
@@ -113,6 +135,7 @@ export interface CharacterBuild {
   passiveNodeCount?: number;
   passiveNodes?: number[];
   attributeChoices?: Record<string, AttributeChoice>;
+  config?: BuildConfig;
   mainSkill?: SkillSummary;
   skills?: SkillGroup[];
   equipment: Partial<Record<EquipSlot, ParsedItem>>;
@@ -144,12 +167,28 @@ export interface AggregatedStats {
   increasedProjectileDamage: number;
   increasedAreaDamage: number;
   increasedMeleeDamage: number;
+  increasedDotDamage: number;
+  increasedMinionDamage: number;
+  increasedTotemDamage: number;
   attackSpeedPct: number;
   castSpeedPct: number;
   critChancePct: number;
   critDamageBonusPct: number;
   addedAttackFlatDamage: number;
   addedSpellFlatDamage: number;
+  gainAsExtraFirePct: number;
+  gainAsExtraColdPct: number;
+  gainAsExtraLightningPct: number;
+  gainAsExtraChaosPct: number;
+  gemLevelBonusAll: number;
+  gemLevelBonusSpell: number;
+  gemLevelBonusAttack: number;
+  gemLevelBonusFire: number;
+  gemLevelBonusCold: number;
+  gemLevelBonusLightning: number;
+  gemLevelBonusChaos: number;
+  gemLevelBonusPhysical: number;
+  gemLevelBonusMinion: number;
   weaponDps: number;
   physDps: number;
   elemDps: number;
@@ -168,11 +207,39 @@ export const POE2_CLASS_ASCENDANCIES: Record<string, string[]> = {
   Warrior: ['None', 'Titan', 'Warbringer', 'Smith of Kitava'],
   Mercenary: ['None', 'Witchhunter', 'Gemling Legionnaire', 'Tactician'],
   Ranger: ['None', 'Deadeye', 'Pathfinder'],
-  Huntress: ['None', 'Amazon', 'Ritualist'],
-  Monk: ['None', 'Invoker', 'Acolyte of Chayula'],
-  Witch: ['None', 'Infernalist', 'Blood Mage', 'Lich'],
-  Sorceress: ['None', 'Stormweaver', 'Chronomancer'],
+  Huntress: ['None', 'Amazon', 'Spirit Walker', 'Ritualist'],
+  Monk: ['None', 'Invoker', 'Acolyte of Chayula', 'Martial Artist'],
+  Witch: ['None', 'Infernalist', 'Blood Mage', 'Lich', 'Abyssal Lich'],
+  Sorceress: ['None', 'Stormweaver', 'Chronomancer', 'Disciple of Varashta'],
+  Druid: ['None', 'Oracle', 'Shaman'],
 };
+
+/**
+ * Resolves a raw PoE 2 class or ascendancy name (e.g. from GGG OAuth API)
+ * into its base `className` and `ascendancy`.
+ */
+export function resolveClassAndAscendancy(rawClass: string): {
+  className: string;
+  ascendancy: string;
+} {
+  const trimmed = rawClass.trim();
+  if (!trimmed) return { className: 'Witch', ascendancy: 'None' };
+  const lower = trimmed.toLowerCase();
+
+  for (const [baseClass, ascendancies] of Object.entries(POE2_CLASS_ASCENDANCIES)) {
+    if (baseClass.toLowerCase() === lower) {
+      return { className: baseClass, ascendancy: 'None' };
+    }
+    const matchedAsc = ascendancies.find(
+      (asc) => asc !== 'None' && asc.toLowerCase() === lower
+    );
+    if (matchedAsc) {
+      return { className: baseClass, ascendancy: matchedAsc };
+    }
+  }
+
+  return { className: trimmed, ascendancy: 'None' };
+}
 
 export interface SavedItemSet {
   id: string;

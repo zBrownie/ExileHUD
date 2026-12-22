@@ -12,6 +12,7 @@ import {
 import { calculateBuildStats, computeStatDeltas } from '../lib/statCalculator';
 import {
   AggregatedStats,
+  BuildConfig,
   CharacterBuild,
   EquipSlot,
   ItemMod,
@@ -52,6 +53,7 @@ interface BuildStoreState {
 
   updateCharacterInfo: (info: CharacterInfoUpdate) => void;
   updateSkillTree: (update: SkillTreeUpdate) => void;
+  updateBuildConfig: (patch: Partial<BuildConfig>) => void;
 
   addSkillGroup: (activeGemName: string, slot?: string) => void;
   removeSkillGroup: (groupId: string) => void;
@@ -142,6 +144,16 @@ export const useBuildStore = create<BuildStoreState>((set, get) => ({
     get().setBuild((prev) => ({
       ...prev,
       ...update,
+    }));
+  },
+
+  updateBuildConfig: (patch) => {
+    get().setBuild((prev) => ({
+      ...prev,
+      config: {
+        ...(prev.config ?? {}),
+        ...patch,
+      },
     }));
   },
 

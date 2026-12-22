@@ -8,6 +8,7 @@ import {
   SkillGem,
   SkillGroup,
   SkillSummary,
+  resolveClassAndAscendancy,
 } from '../types/poe';
 import { calculateWeaponStats } from './weaponUtils';
 
@@ -268,10 +269,12 @@ export async function fetchGggCharacterBuild(
       }
     : undefined;
 
+  const resolvedClass = resolveClassAndAscendancy(ch.class);
+
   return {
     name: ch.name,
-    className: ch.class,
-    ascendancy: ch.class,
+    className: resolvedClass.className,
+    ascendancy: resolvedClass.ascendancy,
     level: ch.level,
     source: 'ggg-oauth',
     baseLife: 40 + (ch.level - 1) * 12,

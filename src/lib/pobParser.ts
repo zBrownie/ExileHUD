@@ -1,6 +1,8 @@
 import { Inflate } from 'pako';
 import {
+  BuildConfig,
   CharacterBuild,
+  EnemyBossTier,
   EquipSlot,
   ParsedItem,
   SkillGem,
@@ -138,6 +140,108 @@ function extractSkillGroups(
   };
 }
 
+function normalizeBossTier(raw: string | undefined): EnemyBossTier | undefined {
+  if (!raw) return undefined;
+  const lower = raw.trim().toLowerCase();
+  if (lower === 'none') return 'None';
+  if (lower === 'boss' || lower === 'uber atziri') return 'Boss';
+  if (lower === 'pinnacle' || lower === 'shaper' || lower === 'sirus') return 'Pinnacle';
+  if (lower === 'uber') return 'Uber';
+  return undefined;
+}
+
+function extractBuildConfig(doc: Document): BuildConfig | undefined {
+  const configEl = doc.querySelector('Config');
+  if (!configEl) return undefined;
+
+  const activeConfigSetId = configEl.getAttribute('activeConfigSet');
+  const configSets = Array.from(configEl.querySelectorAll(':scope > ConfigSet'));
+  const container =
+    (activeConfigSetId
+      ? configSets.find((el) => el.getAttribute('id') === activeConfigSetId)
+      : undefined) ||
+    configSets[0] ||
+    configEl;
+
+  const inputs = new Map<string, string | number | boolean>();
+  container.querySelectorAll(':scope > Input').forEach((el) => {
+    const name = el.getAttribute('name')?.trim();
+    if (!name) return;
+    const numAttr = el.getAttribute('number');
+    const boolAttr = el.getAttribute('boolean');
+    const strAttr = el.getAttribute('string');
+    if (numAttr !== null) {
+      const n = Number(numAttr);
+      if (Number.isFinite(n)) inputs.set(name, n);
+    } else if (boolAttr !== null) {
+      inputs.set(name, boolAttr === 'true');
+    } else if (strAttr !== null) {
+      inputs.set(name, strAttr);
+    }
+  });
+
+  const customMods: string[] = [];
+  container.querySelectorAll(':scope > CustomModifierBlock').forEach((el) => {
+    if (el.getAttribute('enabled') === 'false') return;
+    const text = el.textContent?.trim();
+    if (!text) return;
+    for (const line of text.split(/\r?\n/)) {
+      const trimmed = line.trim();
+      if (trimmed && !trimmed.startsWith('--') && !trimmed.startsWith('#')) {
+        customMods.push(trimmed);
+      }
+    }
+  });
+
+  const config: BuildConfig = {};
+  const resPenalty = inputs.get('resistancePenalty');
+  if (typeof resPenalty === 'number') config.resistancePenalty = resPenalty;
+
+  const bossTier = normalizeBossTier(
+    typeof inputs.get('enemyIsBoss') === 'string' ? (inputs.get('enemyIsBoss') as string) : undefined
+  );
+  if (bossTier) config.enemyIsBoss = bossTier;
+
+  const enemyLevel = inputs.get('enemyLevel');
+  if (typeof enemyLevel === 'number' && enemyLevel > 0) config.enemyLevel = enemyLevel;
+
+  const eFire = inputs.get('enemyFireResist');
+  if (typeof eFire === 'number') config.enemyFireResist = eFire;
+  const eCold = inputs.get('enemyColdResist');
+  if (typeof eCold === 'number') config.enemyColdResist = eCold;
+  const eLight = inputs.get('enemyLightningResist');
+  if (typeof eLight === 'number') config.enemyLightningResist = eLight;
+  const eChaos = inputs.get('enemyChaosResist');
+  if (typeof eChaos === 'number') config.enemyChaosResist = eChaos;
+
+  if (inputs.get('buffOnslaught') === true) config.buffOnslaught = true;
+  if (inputs.get('buffArcaneSurge') === true) config.buffArcaneSurge = true;
+
+  const tailwind = inputs.get('tailwindStacks') ?? inputs.get('multiplierTailwind');
+  if (typeof tailwind === 'number' && tailwind > 0) config.tailwindStacks = tailwind;
+
+  if (inputs.get('conditionEnemyShocked') === true) config.conditionEnemyShocked = true;
+  const shockEff = inputs.get('conditionShockEffect');
+  if (typeof shockEff === 'number' && shockEff > 0) config.conditionShockEffect = shockEff;
+
+  if (inputs.get('enemyFireExposure') === true || inputs.get('conditionEnemyFireExposure') === true) {
+    config.enemyFireExposure = true;
+  }
+  if (inputs.get('enemyColdExposure') === true || inputs.get('conditionEnemyColdExposure') === true) {
+    config.enemyColdExposure = true;
+  }
+  if (
+    inputs.get('enemyLightningExposure') === true ||
+    inputs.get('conditionEnemyLightningExposure') === true
+  ) {
+    config.enemyLightningExposure = true;
+  }
+
+  if (customMods.length > 0) config.customMods = customMods;
+
+  return Object.keys(config).length > 0 ? config : undefined;
+}
+
 /**
  * Parses raw Path of Building 2 XML (either from local .xml file or decoded Base64).
  */
@@ -169,6 +273,7 @@ export function parsePob2Xml(xmlText: string): CharacterBuild {
   const passiveNodeCount = passiveNodes.length;
 
   const { skills, mainSkill } = extractSkillGroups(doc, buildEl);
+  const config = extractBuildConfig(doc);
 
   // Map PoB2 Item elements by id
   const itemsById = new Map<string, string>();
@@ -218,6 +323,7 @@ export function parsePob2Xml(xmlText: string): CharacterBuild {
     baseSpirit: 100,
     passiveNodeCount,
     passiveNodes,
+    config,
     mainSkill,
     skills,
     equipment,

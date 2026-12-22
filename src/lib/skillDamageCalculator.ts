@@ -6,9 +6,14 @@ import {
   resolveFallbackSupportMods,
   resolveGemCatalogEntry,
 } from './gemCatalog';
+import {
+  POE2_CONSTANTS,
+  getMonsterEvasion,
+  resolveEnemyPreset,
+} from './poe2Constants';
 
 export interface SkillDamageBreakdown {
-  mode: 'spell' | 'attack' | 'dot' | 'minion';
+  mode: 'spell' | 'attack' | 'dot' | 'minion' | 'utility';
   gemLevelUsed: number;
   baseMin: number;
   baseMax: number;
@@ -18,15 +23,84 @@ export interface SkillDamageBreakdown {
   hitsPerSecond: number;
   critChancePct: number;
   critMultiplierPct: number;
+  hitChancePct: number;
+  enemyMitigationMult: number;
   avgHit: number;
   totalDps: number;
   hasBaseData: boolean;
 }
 
-function getEffectiveGemLevel(gemLevel: number | undefined, characterLevel: number): number {
-  if (gemLevel && gemLevel > 0) return Math.min(30, Math.round(gemLevel));
-  // Fallback: PoE 2 gem levels roughly scale with character level up to 20
-  return Math.max(1, Math.min(20, Math.ceil(characterLevel / 4)));
+function getEffectiveGemLevel(
+  gemLevel: number | undefined,
+  characterLevel: number,
+  bonusLevels = 0
+): number {
+  const base =
+    gemLevel && gemLevel > 0
+      ? Math.round(gemLevel)
+      : Math.max(1, Math.min(20, Math.ceil(characterLevel / 4)));
+  return Math.max(1, Math.min(40, base + Math.max(0, Math.round(bonusLevels))));
+}
+
+/**
+ * PoE 2 Player Attack Hit Chance formula (PoB2 CalcDefence.lua `hitChance`):
+ * HitChance = (Accuracy * 1.25) / (Accuracy + MonsterEvasion * 0.3), clamped [5%, 100%].
+ */
+function estimateAttackHitChance(accuracy: number, enemyLevel: number): number {
+  if (accuracy <= 0) return 1;
+  const monsterEvasion = getMonsterEvasion(enemyLevel);
+  const raw = (accuracy * 1.25) / (accuracy + monsterEvasion * 0.3);
+  return Math.min(1, Math.max(POE2_CONSTANTS.minHitChancePct / 100, raw));
+}
+
+function computeEnemyDamageMultiplier(
+  dmgType: string,
+  tagsLower: Set<string>,
+  penetrationPct: number,
+  build: Pick<CharacterBuild, 'level' | 'config'>
+): number {
+  const cfg = build.config;
+  const preset = resolveEnemyPreset(cfg?.enemyIsBoss, build.level, cfg?.enemyLevel);
+
+  let primaryType = dmgType;
+  if (!primaryType) {
+    if (tagsLower.has('fire')) primaryType = 'fire';
+    else if (tagsLower.has('cold')) primaryType = 'cold';
+    else if (tagsLower.has('lightning')) primaryType = 'lightning';
+    else if (tagsLower.has('chaos')) primaryType = 'chaos';
+    else if (tagsLower.has('physical')) primaryType = 'physical';
+  }
+
+  let resMult = 1;
+  if (primaryType === 'fire' || primaryType === 'cold' || primaryType === 'lightning') {
+    const baseRes =
+      primaryType === 'fire'
+        ? (cfg?.enemyFireResist ?? preset.eleResist)
+        : primaryType === 'cold'
+          ? (cfg?.enemyColdResist ?? preset.eleResist)
+          : (cfg?.enemyLightningResist ?? preset.eleResist);
+    const hasExposure =
+      (primaryType === 'fire' && cfg?.enemyFireExposure) ||
+      (primaryType === 'cold' && cfg?.enemyColdExposure) ||
+      (primaryType === 'lightning' && cfg?.enemyLightningExposure);
+    const exposureReduction = hasExposure
+      ? POE2_CONSTANTS.exposureBasePct * preset.exposureEffectMult
+      : 0;
+    const afterExposure = Math.max(-200, Math.min(75, baseRes - exposureReduction));
+    // PoE 2 penetration reduces positive resistance down to 0%
+    const effectiveRes =
+      afterExposure > 0 ? Math.max(0, afterExposure - penetrationPct) : afterExposure;
+    resMult = Math.max(0, 1 - effectiveRes / 100);
+  } else if (primaryType === 'chaos') {
+    const chaosRes = Math.max(-200, Math.min(75, cfg?.enemyChaosResist ?? preset.chaosResist));
+    resMult = Math.max(0, 1 - chaosRes / 100);
+  }
+
+  const shockMult = cfg?.conditionEnemyShocked
+    ? 1 + (cfg.conditionShockEffect ?? POE2_CONSTANTS.baseShockMagnitudePct) / 100
+    : 1;
+
+  return resMult * shockMult;
 }
 
 function mergeSupportMods(a?: GemSupportMods, b?: GemSupportMods): GemSupportMods {
@@ -37,6 +111,8 @@ function mergeSupportMods(a?: GemSupportMods, b?: GemSupportMods): GemSupportMod
     moreCastSpeedPct: (a?.moreCastSpeedPct ?? 0) + (b?.moreCastSpeedPct ?? 0),
     moreCritChancePct: (a?.moreCritChancePct ?? 0) + (b?.moreCritChancePct ?? 0),
     increasedCritChancePct: (a?.increasedCritChancePct ?? 0) + (b?.increasedCritChancePct ?? 0),
+    moreCritDamagePct: (a?.moreCritDamagePct ?? 0) + (b?.moreCritDamagePct ?? 0),
+    penetrationPct: (a?.penetrationPct ?? 0) + (b?.penetrationPct ?? 0),
   };
 }
 
@@ -46,7 +122,7 @@ function mergeSupportMods(a?: GemSupportMods, b?: GemSupportMods): GemSupportMod
  */
 export function calculateSkillDamage(
   group: SkillGroup,
-  build: Pick<CharacterBuild, 'level' | 'equipment'>,
+  build: Pick<CharacterBuild, 'level' | 'equipment' | 'config'>,
   stats: AggregatedStats,
   equipmentOverride?: Partial<Record<EquipSlot, ParsedItem>>,
   gemCatalog?: GemCatalog | null
@@ -56,14 +132,46 @@ export function calculateSkillDamage(
 
   const entry = resolveGemCatalogEntry(active.name, active.skillId, gemCatalog);
   const tagsLower = new Set((active.tags ?? entry?.tags ?? []).map((t) => t.toLowerCase()));
-  const gemLevel = getEffectiveGemLevel(active.level, build.level);
 
   const equipment = equipmentOverride ?? build.equipment;
   const weapon1 = equipment['Weapon 1']?.weapon;
+  const weapon2 = equipment['Weapon 2']?.weapon;
 
-  // Pure minion skills (e.g. Skeletal Arsonist, Skeletal Warrior) do not deal player hit DPS
+  // Determine mode early so +X to Level of ... Skills can be applied accurately
   const isMinionOnly =
     tagsLower.has('minion') && !tagsLower.has('spell') && !tagsLower.has('attack');
+  const isDotOnly = isDotOnlySkill(active.name, active.skillId, entry);
+  const isAttack =
+    !isDotOnly &&
+    (tagsLower.has('attack') || (!tagsLower.has('spell') && Boolean(weapon1) && !entry?.levels));
+  const preliminaryMode: 'spell' | 'attack' | 'dot' = isDotOnly
+    ? 'dot'
+    : isAttack
+      ? 'attack'
+      : 'spell';
+
+  const baseLvl1Type = entry?.levels?.['1']?.damageType ?? '';
+  let gemLevelBonus = stats.gemLevelBonusAll;
+  if (preliminaryMode === 'spell' || preliminaryMode === 'dot' || tagsLower.has('spell')) {
+    gemLevelBonus += stats.gemLevelBonusSpell;
+  }
+  if (preliminaryMode === 'attack' || tagsLower.has('attack')) {
+    gemLevelBonus += stats.gemLevelBonusAttack;
+  }
+  if (baseLvl1Type === 'fire' || tagsLower.has('fire')) gemLevelBonus += stats.gemLevelBonusFire;
+  if (baseLvl1Type === 'cold' || tagsLower.has('cold')) gemLevelBonus += stats.gemLevelBonusCold;
+  if (baseLvl1Type === 'lightning' || tagsLower.has('lightning')) {
+    gemLevelBonus += stats.gemLevelBonusLightning;
+  }
+  if (baseLvl1Type === 'chaos' || tagsLower.has('chaos')) gemLevelBonus += stats.gemLevelBonusChaos;
+  if (baseLvl1Type === 'physical' || tagsLower.has('physical')) {
+    gemLevelBonus += stats.gemLevelBonusPhysical;
+  }
+  if (tagsLower.has('minion')) gemLevelBonus += stats.gemLevelBonusMinion;
+
+  const gemLevel = getEffectiveGemLevel(active.level, build.level, gemLevelBonus);
+
+  // Pure minion skills (e.g. Skeletal Arsonist, Skeletal Warrior) do not deal player hit DPS
   if (isMinionOnly) {
     return {
       mode: 'minion',
@@ -76,18 +184,35 @@ export function calculateSkillDamage(
       hitsPerSecond: 0,
       critChancePct: 0,
       critMultiplierPct: 200,
+      hitChancePct: 100,
+      enemyMitigationMult: 1,
       avgHit: 0,
       totalDps: 0,
       hasBaseData: false,
     };
   }
 
-  // Determine Attack vs DoT-only vs Spell
-  const isDotOnly = isDotOnlySkill(active.name, active.skillId, entry);
-  const isAttack =
-    !isDotOnly &&
-    (tagsLower.has('attack') || (!tagsLower.has('spell') && Boolean(weapon1) && !entry?.levels));
-  const mode: SkillDamageBreakdown['mode'] = isDotOnly ? 'dot' : isAttack ? 'attack' : 'spell';
+  if (entry?.skillModeHint === 'utility') {
+    return {
+      mode: 'utility',
+      gemLevelUsed: gemLevel,
+      baseMin: 0,
+      baseMax: 0,
+      baseHit: 0,
+      increasedPct: 0,
+      moreMultiplier: 1,
+      hitsPerSecond: 0,
+      critChancePct: 0,
+      critMultiplierPct: 200,
+      hitChancePct: 100,
+      enemyMitigationMult: 1,
+      avgHit: 0,
+      totalDps: 0,
+      hasBaseData: false,
+    };
+  }
+
+  const mode: SkillDamageBreakdown['mode'] = preliminaryMode;
 
   // 1. Base Hit Damage & Base Speed / Crit
   let baseMin = 0;
@@ -96,15 +221,19 @@ export function calculateSkillDamage(
   let baseCrit = entry?.baseCritPct ?? 5;
   let dmgType = '';
   let hasBaseData = false;
+  let damageEffectivenessPct = entry?.damageEffectivenessPct ?? 100;
+  let dotPerSecOverride = 0;
 
   if (mode === 'spell' || mode === 'dot') {
     const lvlData =
       entry?.levels?.[String(gemLevel)] ??
       entry?.levels?.['20'] ??
       entry?.levels?.['1'];
-    if (lvlData && lvlData.max && lvlData.max > 0) {
+    if (lvlData && ((lvlData.max && lvlData.max > 0) || (lvlData.dotPerSec && lvlData.dotPerSec > 0))) {
       baseMin = lvlData.min ?? 0;
-      baseMax = lvlData.max;
+      baseMax = lvlData.max ?? 0;
+      dotPerSecOverride = lvlData.dotPerSec ?? 0;
+      damageEffectivenessPct = lvlData.damageEffectivenessPct ?? damageEffectivenessPct;
       dmgType = lvlData.damageType ?? '';
       hasBaseData = true;
     } else {
@@ -119,6 +248,8 @@ export function calculateSkillDamage(
         hitsPerSecond: 0,
         critChancePct: 0,
         critMultiplierPct: 200,
+        hitChancePct: 100,
+        enemyMitigationMult: 1,
         avgHit: 0,
         totalDps: 0,
         hasBaseData: false,
@@ -128,10 +259,29 @@ export function calculateSkillDamage(
     baseRate = mode === 'dot' ? 1 : 1000 / Math.max(100, castTimeMs);
   } else {
     if (weapon1) {
-      baseMin = weapon1.physMin + weapon1.elemMin + (weapon1.chaosMin ?? 0);
-      baseMax = weapon1.physMax + weapon1.elemMax + (weapon1.chaosMax ?? 0);
-      baseRate = weapon1.attacksPerSecond;
-      baseCrit = weapon1.critChance || 5;
+      const lvlData =
+        entry?.levels?.[String(gemLevel)] ??
+        entry?.levels?.['20'] ??
+        entry?.levels?.['1'];
+      damageEffectivenessPct = lvlData?.damageEffectivenessPct ?? damageEffectivenessPct;
+      const skillAttackSpeedPct = lvlData?.attackSpeedPct ?? entry?.attackSpeedPct ?? 100;
+
+      const w1Min = weapon1.physMin + weapon1.elemMin + (weapon1.chaosMin ?? 0);
+      const w1Max = weapon1.physMax + weapon1.elemMax + (weapon1.chaosMax ?? 0);
+      if (weapon2) {
+        const w2Min = weapon2.physMin + weapon2.elemMin + (weapon2.chaosMin ?? 0);
+        const w2Max = weapon2.physMax + weapon2.elemMax + (weapon2.chaosMax ?? 0);
+        baseMin = (w1Min + w2Min) / 2;
+        baseMax = (w1Max + w2Max) / 2;
+        // PoE 2 dual wielding grants 10% more Attack Speed
+        baseRate = ((weapon1.attacksPerSecond + weapon2.attacksPerSecond) / 2) * 1.1 * (skillAttackSpeedPct / 100);
+        baseCrit = ((weapon1.critChance || 5) + (weapon2.critChance || 5)) / 2;
+      } else {
+        baseMin = w1Min;
+        baseMax = w1Max;
+        baseRate = weapon1.attacksPerSecond * (skillAttackSpeedPct / 100);
+        baseCrit = weapon1.critChance || 5;
+      }
       hasBaseData = true;
     }
   }
@@ -142,9 +292,25 @@ export function calculateSkillDamage(
       : mode === 'spell'
         ? stats.addedSpellFlatDamage
         : 0;
-  // Level scaling bonus for character level (accuracy/attribute synergy)
-  const levelFactor = mode === 'dot' ? 1 : 1 + Math.max(0, build.level - 1) * 0.002;
-  const baseHit = ((baseMin + baseMax) / 2 + flatAdded) * levelFactor;
+  const dmgEffFactor = damageEffectivenessPct / 100;
+  const extraDamageMult =
+    mode === 'dot'
+      ? 1
+      : 1 +
+        Math.max(
+          0,
+          (stats.gainAsExtraFirePct +
+            stats.gainAsExtraColdPct +
+            stats.gainAsExtraLightningPct +
+            stats.gainAsExtraChaosPct) /
+            100
+        );
+  const baseHit =
+    mode === 'dot' && dotPerSecOverride > 0
+      ? dotPerSecOverride
+      : mode === 'attack'
+        ? ((baseMin + baseMax) / 2 + flatAdded) * dmgEffFactor * extraDamageMult
+        : ((baseMin + baseMax) / 2 + flatAdded * dmgEffFactor) * extraDamageMult;
 
   // 2. Relevant % Increased Damage from Items + Skill Tree + Gem Quality
   let increasedPct = 0;
@@ -171,6 +337,8 @@ export function calculateSkillDamage(
   if (tagsLower.has('projectile')) increasedPct += stats.increasedProjectileDamage;
   if (tagsLower.has('area') || tagsLower.has('aoe')) increasedPct += stats.increasedAreaDamage;
   if (tagsLower.has('melee')) increasedPct += stats.increasedMeleeDamage;
+  if (mode === 'dot') increasedPct += stats.increasedDotDamage;
+  if (tagsLower.has('totem')) increasedPct += stats.increasedTotemDamage;
 
   // Quality bonus: +0.5% increased damage per 1% quality
   if (active.quality && active.quality > 0) {
@@ -182,6 +350,8 @@ export function calculateSkillDamage(
   let moreSpeedMult = 1;
   let moreCritMult = 1;
   let supportIncCrit = 0;
+  let supportMoreCritDmg = 0;
+  let supportPenetrationPct = 0;
   let cannotCrit = false;
 
   for (const sup of group.supports) {
@@ -201,6 +371,8 @@ export function calculateSkillDamage(
     if (speedPct && mode !== 'dot') moreSpeedMult *= Math.max(0.1, 1 + speedPct / 100);
     if (mods.moreCritChancePct) moreCritMult *= Math.max(0, 1 + mods.moreCritChancePct / 100);
     if (mods.increasedCritChancePct) supportIncCrit += mods.increasedCritChancePct;
+    if (mods.moreCritDamagePct) supportMoreCritDmg += mods.moreCritDamagePct;
+    if (mods.penetrationPct) supportPenetrationPct += mods.penetrationPct;
   }
 
   // 4. Speed & Critical Strike (DoT-only skills do not crit and do not scale with cast speed)
@@ -219,13 +391,28 @@ export function calculateSkillDamage(
         );
 
   // PoE 2 base crit damage bonus is +100% (2.0x multiplier)
-  const critMultiplierPct = 200 + stats.critDamageBonusPct;
+  const critMultiplierPct = 200 + stats.critDamageBonusPct + supportMoreCritDmg;
   const critMultFactor = critMultiplierPct / 100;
   const critFrac = critChancePct / 100;
 
+  const enemyPreset = resolveEnemyPreset(
+    build.config?.enemyIsBoss,
+    build.level,
+    build.config?.enemyLevel
+  );
+  const enemyMitigationMult = computeEnemyDamageMultiplier(
+    dmgType,
+    tagsLower,
+    supportPenetrationPct,
+    build
+  );
+
   const nonCritHit = baseHit * Math.max(0.1, 1 + increasedPct / 100) * moreDamageMult;
-  const avgHit = nonCritHit * (1 - critFrac + critFrac * critMultFactor);
-  const totalDps = avgHit * hitsPerSecond;
+  const avgHit =
+    nonCritHit * (1 - critFrac + critFrac * critMultFactor) * enemyMitigationMult;
+  const hitChanceMult =
+    mode === 'attack' ? estimateAttackHitChance(stats.accuracy, enemyPreset.level) : 1;
+  const totalDps = avgHit * hitsPerSecond * hitChanceMult;
 
   return {
     mode,
@@ -238,6 +425,8 @@ export function calculateSkillDamage(
     hitsPerSecond: Math.round(hitsPerSecond * 100) / 100,
     critChancePct: Math.round(critChancePct * 10) / 10,
     critMultiplierPct: Math.round(critMultiplierPct),
+    hitChancePct: Math.round(hitChanceMult * 1000) / 10,
+    enemyMitigationMult: Math.round(enemyMitigationMult * 1000) / 1000,
     avgHit: Math.round(avgHit * 10) / 10,
     totalDps: Math.round(totalDps * 10) / 10,
     hasBaseData,

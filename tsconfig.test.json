@@ -20,6 +20,7 @@
     "src/lib/itemParser.ts",
     "src/lib/itemSets.ts",
     "src/lib/pobParser.ts",
+    "src/lib/poe2Constants.ts",
     "src/lib/poe2Mods.ts",
     "src/lib/sampleData.ts",
     "src/lib/skillDamageCalculator.ts",
